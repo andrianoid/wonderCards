@@ -1,5 +1,7 @@
 let deck = [];
 let currentZIndex = 10;
+let focusedCard = null;
+
 const CARD_WIDTH = 320;
 const CARD_HEIGHT = 480;
 
@@ -41,12 +43,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     clearBtn.addEventListener('click', () => {
         container.innerHTML = ''; // Nuke the stage
         header.classList.remove('fade-out');
+        focusedCard = null;
         currentZIndex = 10;
     });
 });
 
 function spawnCard(q, container) {
-    // Determine theme based on tags
     let theme = 'nature'; 
     const tags = q.tags.map(t => t.toLowerCase());
     
@@ -63,20 +65,13 @@ function spawnCard(q, container) {
     const cardEl = document.createElement('article');
     cardEl.className = `wonder-card theme-${theme}`;
     cardEl.setAttribute('data-theme', theme);
-    cardEl.style.zIndex = currentZIndex++;
     
-    // Spawn position (center with slight organic offset)
-    const centerX = window.innerWidth / 2 - (CARD_WIDTH / 2);
-    const centerY = window.innerHeight / 2 - (CARD_HEIGHT / 2) - 50; // slightly above center
-    const randomOffsetX = (Math.random() - 0.5) * 60;
-    const randomOffsetY = (Math.random() - 0.5) * 60;
-    const randomRotation = (Math.random() - 0.5) * 15; // -7.5 to 7.5 deg
-    
-    cardEl.style.left = `${centerX + randomOffsetX}px`;
-    cardEl.style.top = `${centerY + randomOffsetY}px`;
-    cardEl.style.transform = `rotate(${randomRotation}deg)`; // Initial organic rotation
-    // Store base rotation to maintain it during drags/tilts
-    cardEl.dataset.baseRotation = randomRotation;
+    // Spawn off-screen bottom
+    cardEl.style.left = `${window.innerWidth / 2 - CARD_WIDTH / 2}px`;
+    cardEl.style.top = `${window.innerHeight + 100}px`;
+    cardEl.style.transform = `rotate(0deg) scale(0.5)`; 
+    cardEl.dataset.baseRotation = 0;
+    cardEl.dataset.scale = 1;
 
     cardEl.innerHTML = `
         <div class="card-inner">
@@ -105,68 +100,142 @@ function spawnCard(q, container) {
     
     container.appendChild(cardEl);
     
-    // Attach Draggable & Physics
+    // Trigger reflow to ensure the transition from bottom works
+    void cardEl.offsetWidth;
+
+    // Attach Physics & focus
     makeDraggable(cardEl);
     attachPhysics(cardEl);
+    
+    focusCard(cardEl);
+}
+
+function tossCard(card) {
+    if (!card) return;
+    card.classList.remove('focused');
+    card.classList.add('tossed');
+    card.classList.remove('is-flipped'); // Unflip when tossed
+    
+    // Assign random position & tilt
+    const maxOffsetX = window.innerWidth * 0.4;
+    const maxOffsetY = window.innerHeight * 0.35;
+    
+    // Random position avoiding the exact center
+    let randomOffsetX = (Math.random() - 0.5) * maxOffsetX * 2;
+    let randomOffsetY = (Math.random() - 0.5) * maxOffsetY * 2;
+    
+    // Push away from center if too close
+    if (Math.abs(randomOffsetX) < 150) randomOffsetX = randomOffsetX > 0 ? 150 : -150;
+
+    const randomRotation = (Math.random() - 0.5) * 40; // -20 to 20 deg
+    
+    const centerX = window.innerWidth / 2 - (CARD_WIDTH / 2);
+    const centerY = window.innerHeight / 2 - (CARD_HEIGHT / 2) - 50;
+
+    card.style.transition = 'left 0.8s cubic-bezier(0.16, 1, 0.3, 1), top 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1)';
+    card.style.left = `${centerX + randomOffsetX}px`;
+    card.style.top = `${centerY + randomOffsetY}px`;
+    
+    // Scale down tossed cards to 0.7
+    card.style.transform = `rotate(${randomRotation}deg) scale(0.7)`;
+    card.dataset.baseRotation = randomRotation;
+    card.dataset.scale = 0.7;
+    card.style.zIndex = currentZIndex++;
+}
+
+function focusCard(card) {
+    if (focusedCard === card) return;
+    
+    if (focusedCard) {
+        tossCard(focusedCard);
+    }
+    
+    card.classList.remove('tossed');
+    card.classList.add('focused');
+    
+    const centerX = window.innerWidth / 2 - (CARD_WIDTH / 2);
+    const centerY = window.innerHeight / 2 - (CARD_HEIGHT / 2) - 50;
+
+    card.style.transition = 'left 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)';
+    card.style.left = `${centerX}px`;
+    card.style.top = `${centerY}px`;
+    card.style.transform = `rotate(0deg) scale(1)`;
+    card.dataset.baseRotation = 0;
+    card.dataset.scale = 1;
+    card.style.zIndex = 10000; // Always top
+    
+    focusedCard = card;
 }
 
 function makeDraggable(card) {
     let isDragging = false;
     let startX, startY, initialLeft, initialTop;
+    let hasMoved = false;
 
     card.addEventListener('mousedown', (e) => {
-        // Don't drag if clicking the flip button
         if(e.target.closest('.btn-flip')) return;
+        
+        // Don't physically drag the focused card, but allow clicking it.
+        // Or we could let them drag the focused card, but let's keep it pinned for "cleanliness".
+        if(card.classList.contains('focused')) {
+            isDragging = false;
+            return;
+        }
 
         isDragging = true;
-        card.style.zIndex = currentZIndex++; // Bring to front
-        card.style.transition = 'none'; // Remove physics transition during drag
+        hasMoved = false;
+        card.style.zIndex = currentZIndex++; 
+        card.style.transition = 'none'; // Disable transition for instant 1:1 drag tracking
 
         startX = e.clientX;
         startY = e.clientY;
         initialLeft = parseFloat(card.style.left || 0);
         initialTop = parseFloat(card.style.top || 0);
 
-        // Add a slight lift effect
         const baseRot = parseFloat(card.dataset.baseRotation || 0);
-        card.style.transform = `rotate(${baseRot}deg) scale(1.05)`;
+        const scale = parseFloat(card.dataset.scale || 0.7);
+        card.style.transform = `rotate(${baseRot}deg) scale(${scale + 0.05})`; // Slight lift
     });
 
     window.addEventListener('mousemove', (e) => {
         if (!isDragging) return;
-
+        hasMoved = true;
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
-
         card.style.left = `${initialLeft + dx}px`;
         card.style.top = `${initialTop + dy}px`;
     });
 
-    window.addEventListener('mouseup', () => {
+    window.addEventListener('mouseup', (e) => {
         if (!isDragging) return;
         isDragging = false;
         
-        // Restore transition and drop
-        const baseRot = parseFloat(card.dataset.baseRotation || 0);
-        card.style.transition = 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
-        card.style.transform = `rotate(${baseRot}deg) scale(1)`;
+        card.style.transition = 'left 0.4s cubic-bezier(0.16, 1, 0.3, 1), top 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
+        
+        if (!hasMoved) {
+            // It was a click on a tossed card!
+            focusCard(card);
+        } else {
+            // It was a drag, drop it back down
+            const baseRot = parseFloat(card.dataset.baseRotation || 0);
+            const scale = parseFloat(card.dataset.scale || 0.7);
+            card.style.transform = `rotate(${baseRot}deg) scale(${scale})`;
+        }
     });
 }
 
 function attachPhysics(card) {
-    // Flip Logic via explicit button
     const flipBtns = card.querySelectorAll('.btn-flip');
     flipBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation(); // prevent triggering focus if they click flip
             card.classList.toggle('is-flipped');
-            const theme = card.getAttribute('data-theme');
-            console.log(`[WIM Protocol] Card Flipped. Theme: ${theme}`);
         });
     });
 
-    // Tactile Tilt (only when not dragging or flipped)
+    // Tactile Tilt only applies to the focused card to keep the mess clean
     card.addEventListener('mousemove', (e) => {
-        if(card.classList.contains('is-flipped')) return; 
+        if(card.classList.contains('is-flipped') || !card.classList.contains('focused')) return; 
         
         const rect = card.getBoundingClientRect();
         const x = e.clientX - rect.left;

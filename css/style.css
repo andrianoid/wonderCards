@@ -4,16 +4,12 @@
 :root {
     --color-moonstone: #2F2F33;
     --rgb-moonstone: 47, 47, 51;
-    
     --color-stardust: #D8D8DD;
     --rgb-stardust: 216, 216, 221;
-    
     --color-lumen: #FFF200;
     --rgb-lumen: 255, 242, 0;
-
     --color-ember: #FF5C1F;
     --rgb-ember: 255, 92, 31;
-    
     --color-aurora: #00DDB5;
     --rgb-aurora: 0, 221, 181;
 
@@ -33,7 +29,6 @@
     --spacing-narrative-word: -0.02em;
 
     --transition-physics: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-    --transition-bounce: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -44,10 +39,10 @@ body {
     font-family: var(--font-narrative);
     letter-spacing: var(--spacing-narrative-letter);
     word-spacing: var(--spacing-narrative-word);
-    overflow: hidden; /* Prevent scrolling, canvas is infinite via drag if needed, or bounded */
+    overflow: hidden; 
     width: 100vw;
     height: 100vh;
-    user-select: none; /* Prevent text selection while dragging */
+    user-select: none; 
 }
 
 /* ==========================================
@@ -76,7 +71,6 @@ body {
     100% { transform: scale(1.1); opacity: 0.8; }
 }
 
-/* Header floating in the void */
 .app-header {
     position: absolute;
     top: var(--space-xl);
@@ -84,12 +78,10 @@ body {
     transform: translateX(-50%);
     text-align: center;
     z-index: 5;
-    pointer-events: none; /* Let clicks pass through to canvas */
+    pointer-events: none; 
     transition: opacity 0.5s ease;
 }
-.app-header.fade-out {
-    opacity: 0.2; /* Fade header when cards cover it */
-}
+.app-header.fade-out { opacity: 0.15; }
 
 .app-logo {
     width: 80px;
@@ -132,7 +124,7 @@ body {
     bottom: var(--space-xl);
     left: 50%;
     transform: translateX(-50%);
-    z-index: 9999;
+    z-index: 99999;
     padding: var(--space-sm) var(--space-md);
     border-radius: var(--radius-pill);
     display: flex;
@@ -187,20 +179,28 @@ body {
     position: absolute;
     width: 320px;
     height: 480px;
-    cursor: grab;
     border-radius: var(--radius-gentle);
-    /* No transition on transform here, it interferes with JS dragging */
-    /* Animate opacity and scale on spawn instead */
-    animation: spawnCard 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    /* Transition is mostly managed in JS to avoid dragging conflicts, 
+       but we define the default properties */
 }
 
-.wonder-card:active {
+/* Tossed State */
+.wonder-card.tossed {
+    cursor: grab;
+    opacity: 0.8;
+}
+.wonder-card.tossed:hover {
+    opacity: 1;
+}
+.wonder-card.tossed:active {
     cursor: grabbing;
 }
 
-@keyframes spawnCard {
-    0% { transform: scale(0.5) translateY(100px); opacity: 0; }
-    100% { transform: scale(1) translateY(0); opacity: 1; }
+/* Focused State */
+.wonder-card.focused {
+    cursor: default;
+    opacity: 1;
+    filter: drop-shadow(0 0 30px rgba(var(--rgb-lumen), 0.15));
 }
 
 .theme-nature .ui-panel-surface {
@@ -216,7 +216,6 @@ body {
     border: 1px solid rgba(138, 43, 226, 0.3);
 }
 
-/* Inner structure for flipping */
 .card-inner {
     position: relative;
     width: 100%;
@@ -227,10 +226,9 @@ body {
 }
 
 .wonder-card.is-flipped .card-inner {
-    transform: rotateY(180deg) !important; /* Force flip, override hover tilt */
+    transform: rotateY(180deg) !important;
 }
 
-/* Front & Back Faces */
 .card-front, .card-back {
     position: absolute;
     width: 100%;
@@ -242,7 +240,7 @@ body {
     justify-content: space-between;
     padding: var(--space-lg);
     border-radius: var(--radius-gentle);
-    pointer-events: none; /* Let drag events hit the parent .wonder-card */
+    pointer-events: none; 
 }
 
 .card-back {
@@ -266,9 +264,8 @@ body {
     color: var(--color-stardust);
 }
 
-/* Flip Button (instead of entire card click, so we can drag safely) */
 .flip-btn-container {
-    pointer-events: auto; /* Re-enable clicks for the button */
+    pointer-events: auto; 
     margin-bottom: var(--space-sm);
 }
 
@@ -300,7 +297,6 @@ body {
     border-color: var(--color-ember);
 }
 
-/* System Readout Indexing */
 .card-footer {
     display: flex;
     gap: var(--space-xs);
