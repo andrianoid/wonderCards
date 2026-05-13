@@ -125,6 +125,9 @@ function spawnCard(q, container) {
                 </div>
             </div>
             <div class="card-back ui-panel-surface">
+                <div class="card-back-logo">
+                    <img src="assets/logo.png" alt="Wonder Cards Logo">
+                </div>
                 <div class="card-content">
                     <h3>The Flip</h3>
                     <p>How does this question disrupt your current perspective?</p>

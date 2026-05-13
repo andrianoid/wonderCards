@@ -263,12 +263,38 @@ body {
     padding: var(--space-lg);
     border-radius: var(--radius-gentle);
     pointer-events: none; 
+    overflow: hidden;
 }
 
 .card-back {
     transform: rotateY(180deg);
     background: rgba(var(--rgb-stardust), 0.95);
     color: var(--color-moonstone);
+}
+
+.card-back-logo {
+    position: absolute;
+    top: 50%;
+    left: 45%; /* Slightly offset to center the mark if the text is on the right */
+    transform: translate(-50%, -50%);
+    width: 250%; 
+    height: 250%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0.05;
+    pointer-events: none;
+    z-index: 0;
+}
+.card-back-logo img {
+    height: 60%;
+    object-fit: contain;
+    object-position: left center;
+}
+
+.card-content, .flip-btn-container {
+    position: relative;
+    z-index: 1;
 }
 
 .card-back h3 {
