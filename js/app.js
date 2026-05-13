@@ -136,10 +136,10 @@ function tossCard(card) {
     card.style.left = `${centerX + randomOffsetX}px`;
     card.style.top = `${centerY + randomOffsetY}px`;
     
-    // Scale down tossed cards to 0.7
-    card.style.transform = `rotate(${randomRotation}deg) scale(0.7)`;
+    // Scale down tossed cards to 0.4
+    card.style.transform = `rotate(${randomRotation}deg) scale(0.4)`;
     card.dataset.baseRotation = randomRotation;
-    card.dataset.scale = 0.7;
+    card.dataset.scale = 0.4;
     card.style.zIndex = currentZIndex++;
 }
 
@@ -193,7 +193,7 @@ function makeDraggable(card) {
         initialTop = parseFloat(card.style.top || 0);
 
         const baseRot = parseFloat(card.dataset.baseRotation || 0);
-        const scale = parseFloat(card.dataset.scale || 0.7);
+        const scale = parseFloat(card.dataset.scale || 0.4);
         card.style.transform = `rotate(${baseRot}deg) scale(${scale + 0.05})`; // Slight lift
     });
 
@@ -218,7 +218,7 @@ function makeDraggable(card) {
         } else {
             // It was a drag, drop it back down
             const baseRot = parseFloat(card.dataset.baseRotation || 0);
-            const scale = parseFloat(card.dataset.scale || 0.7);
+            const scale = parseFloat(card.dataset.scale || 0.4);
             card.style.transform = `rotate(${baseRot}deg) scale(${scale})`;
         }
     });

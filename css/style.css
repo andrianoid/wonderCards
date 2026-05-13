@@ -211,6 +211,10 @@ body {
     opacity: 1;
     filter: drop-shadow(0 0 30px rgba(var(--rgb-lumen), 0.15));
 }
+.wonder-card.focused .ui-panel-surface {
+    background: rgba(var(--rgb-moonstone), 0.85); /* Less transparent */
+    backdrop-filter: blur(25px); /* More frosted */
+}
 
 .theme-nature .ui-panel-surface {
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4), inset 0 0 40px rgba(46, 139, 87, 0.1);
