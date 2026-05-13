@@ -50,6 +50,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         header.classList.remove('fade-out');
         focusedCard = null;
         currentZIndex = 10;
+        updateWhisper("draw to spark.");
+        const voidRes = document.getElementById('void-resonance');
+        if(voidRes) voidRes.classList.remove('is-active');
     });
 
     const stage = document.getElementById('stage-canvas');
@@ -62,7 +65,25 @@ document.addEventListener('DOMContentLoaded', async () => {
             focusedCard = null;
         }
     });
+
+    const voidRes = document.getElementById('void-resonance');
+    document.addEventListener('mousemove', (e) => {
+        if (focusedCard) {
+            voidRes.style.setProperty('--mouse-x', `${e.clientX}px`);
+            voidRes.style.setProperty('--mouse-y', `${e.clientY}px`);
+        }
+    });
 });
+
+function updateWhisper(text) {
+    const log = document.getElementById('whisper-log');
+    if (!log) return;
+    log.classList.add('fade');
+    setTimeout(() => {
+        log.textContent = text;
+        log.classList.remove('fade');
+    }, 400);
+}
 
 function spawnCard(q, container) {
     let theme = 'nature'; 
@@ -152,6 +173,13 @@ function tossCard(card) {
     card.dataset.baseRotation = randomRotation;
     card.dataset.scale = 0.4;
     card.style.zIndex = currentZIndex++;
+    
+    // Check if stage is empty of focused cards
+    if (!focusedCard) {
+        updateWhisper("thoughts accumulate.");
+        const voidRes = document.getElementById('void-resonance');
+        if(voidRes) voidRes.classList.remove('is-active');
+    }
 }
 
 function focusCard(card) {
@@ -176,6 +204,9 @@ function focusCard(card) {
     card.style.zIndex = 10000; 
     
     focusedCard = card;
+    updateWhisper("the void rests the mind.");
+    const voidRes = document.getElementById('void-resonance');
+    if(voidRes) voidRes.classList.add('is-active');
 }
 
 function makeDraggable(card) {
@@ -225,8 +256,26 @@ function makeDraggable(card) {
             e.clientY < EDGE_THRESHOLD ||
             e.clientY > window.innerHeight - EDGE_THRESHOLD;
 
+        // Magnetic Pull Visuals
+        const dist = Math.min(e.clientX, window.innerWidth - e.clientX, e.clientY, window.innerHeight - e.clientY);
+        let pull = 0;
+        if (dist < 250) pull = 1 - (dist / 250);
+        
+        const r = Math.round(216 + (255 - 216) * pull);
+        const g = Math.round(216 + (92 - 216) * pull);
+        const b = Math.round(221 + (31 - 221) * pull);
+        const blur = Math.round(20 + 60 * pull);
+        const opacity = Math.min(0.6, 0.15 + pull);
+        
+        edgeOverlay.style.setProperty('--edge-r', r);
+        edgeOverlay.style.setProperty('--edge-g', g);
+        edgeOverlay.style.setProperty('--edge-b', b);
+        edgeOverlay.style.setProperty('--edge-blur', `${blur}px`);
+        edgeOverlay.style.setProperty('--edge-opacity', opacity);
+
         if (isNearEdge) {
             if (!dismissDwellTimer && pendingDismissCard !== card) {
+                updateWhisper("the edges consume.");
                 dismissDwellTimer = setTimeout(() => {
                     pendingDismissCard = card;
                     edgeOverlay.classList.add('is-active');
@@ -236,10 +285,12 @@ function makeDraggable(card) {
             if (dismissDwellTimer) {
                 clearTimeout(dismissDwellTimer);
                 dismissDwellTimer = null;
+                updateWhisper(focusedCard ? "the void rests the mind." : "thoughts accumulate.");
             }
             if (pendingDismissCard === card) {
                 pendingDismissCard = null;
                 edgeOverlay.classList.remove('is-active');
+                updateWhisper(focusedCard ? "the void rests the mind." : "thoughts accumulate.");
             }
         }
     });
@@ -247,6 +298,8 @@ function makeDraggable(card) {
     window.addEventListener('mouseup', (e) => {
         if (!isDragging) return;
         isDragging = false;
+        
+        edgeOverlay.style.setProperty('--edge-opacity', 0);
 
         if (dismissDwellTimer) {
             clearTimeout(dismissDwellTimer);

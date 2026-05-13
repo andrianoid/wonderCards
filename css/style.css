@@ -217,15 +217,15 @@ body {
 }
 
 .theme-nature .ui-panel-surface {
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4), inset 0 0 40px rgba(46, 139, 87, 0.1);
+    box-shadow: 0 15px 40px rgba(46, 139, 87, 0.15), 0 5px 15px rgba(0, 0, 0, 0.4), inset 0 0 40px rgba(46, 139, 87, 0.1);
     border: 1px solid rgba(46, 139, 87, 0.3);
 }
 .theme-cosmic .ui-panel-surface {
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4), inset 0 0 40px rgba(0, 119, 255, 0.1);
+    box-shadow: 0 15px 40px rgba(0, 119, 255, 0.15), 0 5px 15px rgba(0, 0, 0, 0.4), inset 0 0 40px rgba(0, 119, 255, 0.1);
     border: 1px solid rgba(0, 119, 255, 0.3);
 }
 .theme-sensory .ui-panel-surface {
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4), inset 0 0 40px rgba(138, 43, 226, 0.1);
+    box-shadow: 0 15px 40px rgba(138, 43, 226, 0.15), 0 5px 15px rgba(0, 0, 0, 0.4), inset 0 0 40px rgba(138, 43, 226, 0.1);
     border: 1px solid rgba(138, 43, 226, 0.3);
 }
 
@@ -313,18 +313,48 @@ body {
 }
 
 /* ==========================================
-   Edge Dismiss & Modal
+   Edge Dismiss, Whisper Log & Modal
    ========================================== */
 .edge-glow-overlay {
     position: fixed;
     top: 0; left: 0; right: 0; bottom: 0;
     pointer-events: none;
     z-index: 99998;
-    box-shadow: inset 0 0 0px transparent;
-    transition: box-shadow 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: inset 0 0 var(--edge-blur, 0px) rgba(var(--edge-r, 216), var(--edge-g, 216), var(--edge-b, 221), var(--edge-opacity, 0));
+    transition: box-shadow 0.1s linear;
 }
 .edge-glow-overlay.is-active {
-    box-shadow: inset 0 0 80px rgba(var(--rgb-ember), 0.6);
+    box-shadow: inset 0 0 80px rgba(var(--rgb-ember), 0.6) !important;
+    transition: box-shadow 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.void-resonance {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 2;
+    background: radial-gradient(circle 600px at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(var(--rgb-aurora), 0.05), transparent 80%);
+    opacity: 0;
+    transition: opacity 0.8s ease;
+}
+.void-resonance.is-active {
+    opacity: 1;
+}
+
+.whisper-log {
+    position: fixed;
+    bottom: var(--space-md);
+    right: var(--space-lg);
+    font-family: var(--font-system);
+    font-size: 0.75rem;
+    color: rgba(var(--rgb-stardust), 0.4);
+    pointer-events: none;
+    z-index: 99999;
+    transition: opacity 0.4s ease;
+    text-transform: lowercase;
+}
+.whisper-log.fade {
+    opacity: 0;
 }
 
 .glass-modal {
