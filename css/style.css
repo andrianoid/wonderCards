@@ -275,21 +275,22 @@ body {
 .card-back-logo {
     position: absolute;
     top: 50%;
-    left: 45%; /* Slightly offset to center the mark if the text is on the right */
+    left: 50%;
     transform: translate(-50%, -50%);
-    width: 250%; 
-    height: 250%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    opacity: 0.05;
+    width: 260px; /* Almost full width of the 320px card */
+    height: 260px; /* Exact square to crop out the horizontal text */
+    opacity: 0.06;
     pointer-events: none;
     z-index: 0;
+    overflow: hidden; 
 }
 .card-back-logo img {
-    height: 60%;
-    object-fit: contain;
-    object-position: left center;
+    height: 100%;
+    width: auto;
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none; /* Prevents auto-scaling down */
 }
 
 .card-content, .flip-btn-container {
