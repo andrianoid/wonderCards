@@ -348,6 +348,7 @@ function makeDraggable(card) {
             const baseRot = parseFloat(card.dataset.baseRotation || 0);
             const scale = parseFloat(card.dataset.scale || 0.4);
             card.style.transform = `rotate(${baseRot}deg) scale(${scale})`;
+            createPoof(e.clientX, e.clientY, card.dataset.theme);
         }
     });
 }
@@ -423,4 +424,36 @@ function attachPhysics(card) {
             card.querySelector('.card-inner').style.transform = `rotateX(0deg) rotateY(0deg)`;
         }
     });
+}
+
+function createPoof(x, y, theme) {
+    const colors = {
+        'nature': '46, 139, 87',
+        'cosmic': '0, 119, 255',
+        'sensory': '138, 43, 226'
+    };
+    const rgb = colors[theme] || '255, 242, 0';
+
+    for (let i = 0; i < 8; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'fairy-dust';
+        document.body.appendChild(particle);
+
+        const angle = Math.random() * Math.PI * 2;
+        const velocity = 20 + Math.random() * 30; 
+        const tx = Math.cos(angle) * velocity;
+        const ty = Math.sin(angle) * velocity;
+        
+        particle.style.left = `${x}px`;
+        particle.style.top = `${y}px`;
+        particle.style.background = `rgb(${rgb})`;
+        particle.style.boxShadow = `0 0 10px rgba(${rgb}, 0.8)`;
+        
+        void particle.offsetWidth;
+        
+        particle.style.transform = `translate(${tx}px, ${ty}px) scale(0)`;
+        particle.style.opacity = '0';
+        
+        setTimeout(() => particle.remove(), 600);
+    }
 }
