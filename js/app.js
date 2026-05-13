@@ -46,6 +46,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         focusedCard = null;
         currentZIndex = 10;
     });
+
+    const stage = document.getElementById('stage-canvas');
+    stage.addEventListener('mousedown', (e) => {
+        if (e.target === stage && focusedCard) {
+            tossCard(focusedCard);
+            focusedCard = null;
+        }
+    });
 });
 
 function spawnCard(q, container) {
@@ -175,15 +183,13 @@ function makeDraggable(card) {
     card.addEventListener('mousedown', (e) => {
         if(e.target.closest('.btn-flip')) return;
         
-        // Don't physically drag the focused card, but allow clicking it.
-        // Or we could let them drag the focused card, but let's keep it pinned for "cleanliness".
-        if(card.classList.contains('focused')) {
-            isDragging = false;
-            return;
-        }
-
         isDragging = true;
         hasMoved = false;
+
+        if(card.classList.contains('focused')) {
+            return; // Just track the click, don't physically drag
+        }
+
         card.style.zIndex = currentZIndex++; 
         card.style.transition = 'none'; // Disable transition for instant 1:1 drag tracking
 
@@ -200,6 +206,9 @@ function makeDraggable(card) {
     window.addEventListener('mousemove', (e) => {
         if (!isDragging) return;
         hasMoved = true;
+        
+        if(card.classList.contains('focused')) return;
+
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
         card.style.left = `${initialLeft + dx}px`;
@@ -209,6 +218,14 @@ function makeDraggable(card) {
     window.addEventListener('mouseup', (e) => {
         if (!isDragging) return;
         isDragging = false;
+        
+        if(card.classList.contains('focused')) {
+            if (!hasMoved) {
+                tossCard(card);
+                focusedCard = null;
+            }
+            return;
+        }
         
         card.style.transition = 'left 0.4s cubic-bezier(0.16, 1, 0.3, 1), top 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
         
