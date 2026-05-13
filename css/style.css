@@ -34,7 +34,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-    background-color: var(--color-moonstone);
+    background-color: #161618; /* Deepened for maximum contrast */
     color: var(--color-stardust);
     font-family: var(--font-narrative);
     letter-spacing: var(--spacing-narrative-letter);
@@ -59,16 +59,10 @@ body {
 .stage-canvas::before {
     content: '';
     position: fixed;
-    top: -50%; left: -50%; right: -50%; bottom: -50%;
-    background: radial-gradient(circle at 50% 50%, rgba(var(--rgb-aurora), 0.05) 0%, transparent 60%);
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(circle at 50% 50%, transparent 20%, rgba(0,0,0,0.5) 100%);
     z-index: -1;
     pointer-events: none;
-    animation: slow-breathe 10s infinite alternate cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@keyframes slow-breathe {
-    0% { transform: scale(1); opacity: 0.5; }
-    100% { transform: scale(1.1); opacity: 0.8; }
 }
 
 .app-header {
@@ -188,15 +182,17 @@ body {
 .wonder-card.tossed {
     cursor: grab;
     opacity: 1; 
-    --glow-intensity: 0.02; /* Recedes into the background */
+    --glow-intensity: 0; /* Defaults to totally dark to preserve contrast */
 }
 .wonder-card.tossed:hover {
     filter: brightness(1.1);
-    --glow-intensity: 0.12; /* Reacts when considered */
+    --glow-intensity: 0.05; /* Slight warmup on hover */
 }
-.wonder-card.tossed:active {
-    cursor: grabbing;
-    --glow-intensity: 0.25; /* Flares up when grabbed */
+
+/* Thermal Decay (Active/Hot state) */
+.wonder-card.is-hot .ui-panel-surface {
+    --glow-intensity: 0.4; /* Intense flare */
+    transition: box-shadow 0.1s ease, background 0.1s ease !important; /* Instant ignite */
 }
 
 /* Tossed cards become solid, only the focused card keeps glassmorphism */
@@ -226,7 +222,7 @@ body {
     --theme-r: 255;
     --theme-g: 255;
     --theme-b: 255;
-    --glow-intensity: 0.05;
+    --glow-intensity: 0;
 }
 .theme-nature { --theme-r: 46; --theme-g: 139; --theme-b: 87; }
 .theme-cosmic { --theme-r: 0; --theme-g: 119; --theme-b: 255; }
@@ -238,7 +234,8 @@ body {
         0 5px 15px rgba(0, 0, 0, 0.4), 
         inset 0 0 40px rgba(var(--theme-r), var(--theme-g), var(--theme-b), 0.1);
     border: 1px solid rgba(var(--theme-r), var(--theme-g), var(--theme-b), 0.3);
-    transition: box-shadow 0.6s cubic-bezier(0.16, 1, 0.3, 1), background 0.6s ease;
+    /* 4-second decay for the shadow when cooling down */
+    transition: box-shadow 4s ease-out, background 0.6s ease;
 }
 
 .card-inner {
@@ -345,7 +342,7 @@ body {
     top: 0; left: 0; right: 0; bottom: 0;
     pointer-events: none;
     z-index: 2;
-    background: radial-gradient(circle 600px at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(var(--rgb-aurora), 0.05), transparent 80%);
+    background: radial-gradient(circle 600px at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(var(--rgb-aurora), 0.02), transparent 80%);
     opacity: 0;
     transition: opacity 0.8s ease;
 }

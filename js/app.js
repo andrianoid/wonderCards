@@ -140,6 +140,9 @@ function spawnCard(q, container) {
     
     void cardEl.offsetWidth;
 
+    cardEl.classList.add('is-hot');
+    setTimeout(() => cardEl.classList.remove('is-hot'), 100);
+
     makeDraggable(cardEl);
     attachPhysics(cardEl);
     
@@ -221,6 +224,8 @@ function makeDraggable(card) {
         isDragging = true;
         hasMoved = false;
 
+        card.classList.add('is-hot');
+
         if(card.classList.contains('focused')) {
             return; 
         }
@@ -299,6 +304,7 @@ function makeDraggable(card) {
         if (!isDragging) return;
         isDragging = false;
         
+        card.classList.remove('is-hot');
         edgeOverlay.style.setProperty('--edge-opacity', 0);
 
         if (dismissDwellTimer) {
