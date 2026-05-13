@@ -2,7 +2,6 @@
    WIM Core Tokens
    ========================================== */
 :root {
-    /* Base Palette */
     --color-moonstone: #2F2F33;
     --rgb-moonstone: 47, 47, 51;
     
@@ -18,7 +17,6 @@
     --color-aurora: #00DDB5;
     --rgb-aurora: 0, 221, 181;
 
-    /* Spacing & Radii */
     --space-xs: 8px;
     --space-sm: 16px;
     --space-md: 24px;
@@ -29,25 +27,16 @@
     --radius-gentle: 32px;
     --radius-pill: 9999px;
 
-    /* Typography */
     --font-narrative: 'Poppins', system-ui, -apple-system, sans-serif;
     --font-system: 'JetBrains Mono', SF Mono, monospace;
     --spacing-narrative-letter: 0.04em;
     --spacing-narrative-word: -0.02em;
 
-    /* Physics */
     --transition-physics: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
     --transition-bounce: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/* ==========================================
-   Global Reset & Structural Base
-   ========================================== */
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
     background-color: var(--color-moonstone);
@@ -55,26 +44,23 @@ body {
     font-family: var(--font-narrative);
     letter-spacing: var(--spacing-narrative-letter);
     word-spacing: var(--spacing-narrative-word);
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-    overflow-x: hidden;
+    overflow: hidden; /* Prevent scrolling, canvas is infinite via drag if needed, or bounded */
+    width: 100vw;
+    height: 100vh;
+    user-select: none; /* Prevent text selection while dragging */
 }
 
-/* The Stage */
+/* ==========================================
+   The Stage / Void
+   ========================================== */
 .stage-canvas {
-    width: 100%;
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: var(--space-xl) var(--space-md);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
     position: relative;
+    width: 100vw;
+    height: 100vh;
     z-index: 1;
+    overflow: hidden;
 }
 
-/* Add a subtle background texture/glow */
 .stage-canvas::before {
     content: '';
     position: fixed;
@@ -90,18 +76,25 @@ body {
     100% { transform: scale(1.1); opacity: 0.8; }
 }
 
-/* ==========================================
-   Typography Execution
-   ========================================== */
+/* Header floating in the void */
 .app-header {
+    position: absolute;
+    top: var(--space-xl);
+    left: 50%;
+    transform: translateX(-50%);
     text-align: center;
-    margin-bottom: var(--space-xl);
+    z-index: 5;
+    pointer-events: none; /* Let clicks pass through to canvas */
+    transition: opacity 0.5s ease;
+}
+.app-header.fade-out {
+    opacity: 0.2; /* Fade header when cards cover it */
 }
 
 .app-logo {
-    width: 120px;
+    width: 80px;
     height: auto;
-    margin-bottom: var(--space-md);
+    margin-bottom: var(--space-sm);
     filter: drop-shadow(0 0 15px rgba(var(--rgb-lumen), 0.2));
 }
 
@@ -113,28 +106,19 @@ body {
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.12em;
-    font-size: 2.5rem;
+    font-size: 2rem;
     margin-bottom: var(--space-xs);
 }
 
 .subtitle {
     font-family: var(--font-system);
-    font-size: 0.9rem;
+    font-size: 0.8rem;
     color: rgba(var(--rgb-stardust), 0.6);
 }
 
 /* ==========================================
-   Structural Surfaces (Cards)
+   Structural Surfaces & Controls
    ========================================== */
-.card-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    gap: var(--space-xl);
-    width: 100%;
-    perspective: 1000px;
-}
-
-/* Foundation Glassmorphism */
 .ui-panel-surface {
     background: rgba(var(--rgb-moonstone), 0.6);
     backdrop-filter: blur(15px);
@@ -143,37 +127,96 @@ body {
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
 }
 
-/* Thematic Bleed (Card Glows) */
+.control-deck {
+    position: fixed;
+    bottom: var(--space-xl);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-pill);
+    display: flex;
+    gap: var(--space-md);
+    align-items: center;
+}
+
+.btn-magic {
+    background: linear-gradient(135deg, var(--color-lumen), var(--color-ember));
+    border: none;
+    padding: var(--space-sm) var(--space-lg);
+    border-radius: var(--radius-pill);
+    font-family: var(--font-narrative);
+    font-weight: 800;
+    color: var(--color-moonstone);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    box-shadow: 0 5px 20px rgba(var(--rgb-ember), 0.4);
+    transition: var(--transition-physics);
+}
+.btn-magic:hover:not(:disabled) {
+    transform: translateY(-4px) scale(1.05);
+    box-shadow: 0 10px 30px rgba(var(--rgb-lumen), 0.6);
+}
+.btn-magic:disabled {
+    background: rgba(var(--rgb-stardust), 0.2);
+    color: rgba(var(--rgb-stardust), 0.5);
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.btn-ghost {
+    background: transparent;
+    border: 1px solid rgba(var(--rgb-stardust), 0.3);
+    color: var(--color-stardust);
+    padding: var(--space-sm) var(--space-lg);
+    border-radius: var(--radius-pill);
+    font-family: var(--font-narrative);
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition-physics);
+}
+.btn-ghost:hover {
+    background: rgba(var(--rgb-stardust), 0.1);
+}
+
+/* ==========================================
+   Scatter Deck Cards
+   ========================================== */
+.wonder-card {
+    position: absolute;
+    width: 320px;
+    height: 480px;
+    cursor: grab;
+    border-radius: var(--radius-gentle);
+    /* No transition on transform here, it interferes with JS dragging */
+    /* Animate opacity and scale on spawn instead */
+    animation: spawnCard 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.wonder-card:active {
+    cursor: grabbing;
+}
+
+@keyframes spawnCard {
+    0% { transform: scale(0.5) translateY(100px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
 .theme-nature .ui-panel-surface {
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4), inset 0 0 40px rgba(46, 139, 87, 0.1);
     border: 1px solid rgba(46, 139, 87, 0.3);
 }
-
 .theme-cosmic .ui-panel-surface {
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4), inset 0 0 40px rgba(0, 119, 255, 0.1);
     border: 1px solid rgba(0, 119, 255, 0.3);
 }
-
 .theme-sensory .ui-panel-surface {
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4), inset 0 0 40px rgba(138, 43, 226, 0.1);
     border: 1px solid rgba(138, 43, 226, 0.3);
 }
 
-/* Card 3D Setup */
-.wonder-card {
-    background: transparent;
-    height: 480px;
-    cursor: pointer;
-    position: relative;
-    border-radius: var(--radius-gentle);
-    transition: var(--transition-bounce);
-}
-
-.wonder-card:hover {
-    transform: translateY(-8px) scale(1.02);
-}
-
-/* The Inner structure for flipping */
+/* Inner structure for flipping */
 .card-inner {
     position: relative;
     width: 100%;
@@ -183,9 +226,8 @@ body {
     transform-style: preserve-3d;
 }
 
-/* When flipped */
 .wonder-card.is-flipped .card-inner {
-    transform: rotateY(180deg);
+    transform: rotateY(180deg) !important; /* Force flip, override hover tilt */
 }
 
 /* Front & Back Faces */
@@ -193,13 +235,14 @@ body {
     position: absolute;
     width: 100%;
     height: 100%;
-    -webkit-backface-visibility: hidden; /* Safari */
+    -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     padding: var(--space-lg);
     border-radius: var(--radius-gentle);
+    pointer-events: none; /* Let drag events hit the parent .wonder-card */
 }
 
 .card-back {
@@ -223,6 +266,40 @@ body {
     color: var(--color-stardust);
 }
 
+/* Flip Button (instead of entire card click, so we can drag safely) */
+.flip-btn-container {
+    pointer-events: auto; /* Re-enable clicks for the button */
+    margin-bottom: var(--space-sm);
+}
+
+.btn-flip {
+    background: rgba(var(--rgb-stardust), 0.1);
+    border: 1px solid rgba(var(--rgb-stardust), 0.3);
+    color: var(--color-stardust);
+    padding: 6px 16px;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-narrative);
+    font-weight: 600;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: var(--transition-physics);
+}
+.btn-flip:hover {
+    background: rgba(var(--rgb-stardust), 0.3);
+    color: var(--color-lumen);
+    border-color: var(--color-lumen);
+}
+.card-back .btn-flip {
+    background: rgba(var(--rgb-moonstone), 0.1);
+    border-color: rgba(var(--rgb-moonstone), 0.3);
+    color: var(--color-moonstone);
+}
+.card-back .btn-flip:hover {
+    background: rgba(var(--rgb-moonstone), 0.2);
+    color: var(--color-ember);
+    border-color: var(--color-ember);
+}
+
 /* System Readout Indexing */
 .card-footer {
     display: flex;
@@ -241,17 +318,7 @@ body {
     letter-spacing: 0;
 }
 
-/* ==========================================
-   Responsive Architecture
-   ========================================== */
 @media (max-width: 900px) {
-    .stage-canvas {
-        padding: var(--space-md);
-    }
-    .text-magic-header {
-        font-size: 2rem;
-    }
-    .wonder-card {
-        height: 400px;
-    }
+    .text-magic-header { font-size: 1.5rem; }
+    .control-deck { bottom: var(--space-md); width: 90%; justify-content: center; }
 }

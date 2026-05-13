@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Wonder Cards</title>
+    <title>The Wonder Cards · Engine</title>
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,17 +11,24 @@
     <!-- CSS -->
     <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-    <div class="stage-canvas">
-        <header class="app-header">
+<body class="view-scatter">
+    
+    <!-- The Freeform Spatial Canvas -->
+    <main class="stage-canvas" id="stage-canvas">
+        <header class="app-header" id="app-header">
             <img src="assets/logo.png" alt="Wonder Cards Logo" class="app-logo">
             <h1 class="text-magic-header">The Wonder Cards</h1>
             <p class="subtitle">A deliberate collision of poetry and architecture.</p>
         </header>
 
-        <main class="card-grid" id="card-container">
-            <!-- Cards will be dynamically injected here by app.js -->
-        </main>
+        <!-- Cards will be dynamically injected here as absolute positioned elements -->
+        <div id="card-container"></div>
+    </main>
+
+    <!-- The Control Deck (Anchored to bottom) -->
+    <div class="control-deck ui-panel-surface">
+        <button id="draw-btn" class="btn-magic" disabled>Loading Deck...</button>
+        <button id="clear-btn" class="btn-ghost">Clear Stage</button>
     </div>
 
     <!-- JS -->
