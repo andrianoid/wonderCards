@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (e.target.closest('dialog')) return;
 
         if (e.target === stage && focusedCard) {
-            tossCard(focusedCard);
+            tossCard(focusedCard, e);
             focusedCard = null;
         }
     });
@@ -149,28 +149,41 @@ function spawnCard(q, container) {
     focusCard(cardEl);
 }
 
-function tossCard(card) {
+function tossCard(card, targetEvent = null) {
     if (!card) return;
     card.classList.remove('focused');
     card.classList.add('tossed');
     card.classList.remove('is-flipped'); 
     
-    const maxOffsetX = window.innerWidth * 0.4;
-    const maxOffsetY = window.innerHeight * 0.35;
-    
-    let randomOffsetX = (Math.random() - 0.5) * maxOffsetX * 2;
-    let randomOffsetY = (Math.random() - 0.5) * maxOffsetY * 2;
-    
-    if (Math.abs(randomOffsetX) < 150) randomOffsetX = randomOffsetX > 0 ? 150 : -150;
+    let targetX, targetY;
+    if (targetEvent) {
+        // Place near where they clicked
+        targetX = targetEvent.clientX - (CARD_WIDTH / 2) + (Math.random() - 0.5) * 40;
+        targetY = targetEvent.clientY - (CARD_HEIGHT / 2) + (Math.random() - 0.5) * 40;
+        
+        // Keep it roughly on screen
+        targetX = Math.max(50, Math.min(window.innerWidth - CARD_WIDTH - 50, targetX));
+        targetY = Math.max(50, Math.min(window.innerHeight - CARD_HEIGHT - 50, targetY));
+    } else {
+        const maxOffsetX = window.innerWidth * 0.4;
+        const maxOffsetY = window.innerHeight * 0.35;
+        
+        let randomOffsetX = (Math.random() - 0.5) * maxOffsetX * 2;
+        let randomOffsetY = (Math.random() - 0.5) * maxOffsetY * 2;
+        
+        if (Math.abs(randomOffsetX) < 150) randomOffsetX = randomOffsetX > 0 ? 150 : -150;
+        
+        const centerX = window.innerWidth / 2 - (CARD_WIDTH / 2);
+        const centerY = window.innerHeight / 2 - (CARD_HEIGHT / 2) - 50;
+        targetX = centerX + randomOffsetX;
+        targetY = centerY + randomOffsetY;
+    }
 
     const randomRotation = (Math.random() - 0.5) * 40; 
     
-    const centerX = window.innerWidth / 2 - (CARD_WIDTH / 2);
-    const centerY = window.innerHeight / 2 - (CARD_HEIGHT / 2) - 50;
-
     card.style.transition = 'left 0.8s cubic-bezier(0.16, 1, 0.3, 1), top 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1)';
-    card.style.left = `${centerX + randomOffsetX}px`;
-    card.style.top = `${centerY + randomOffsetY}px`;
+    card.style.left = `${targetX}px`;
+    card.style.top = `${targetY}px`;
     
     card.style.transform = `rotate(${randomRotation}deg) scale(0.4)`;
     card.dataset.baseRotation = randomRotation;
