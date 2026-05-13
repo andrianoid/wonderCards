@@ -280,9 +280,12 @@ body {
 .flip-btn-container {
     pointer-events: auto; 
     margin-bottom: var(--space-sm);
+    display: flex;
+    justify-content: center;
+    gap: var(--space-xs);
 }
 
-.btn-flip {
+.btn-flip, .btn-dismiss {
     background: rgba(var(--rgb-stardust), 0.1);
     border: 1px solid rgba(var(--rgb-stardust), 0.3);
     color: var(--color-stardust);
@@ -299,13 +302,23 @@ body {
     color: var(--color-lumen);
     border-color: var(--color-lumen);
 }
-.card-back .btn-flip {
+.btn-dismiss:hover {
+    background: rgba(var(--rgb-ember), 0.2);
+    color: var(--color-ember);
+    border-color: var(--color-ember);
+}
+.card-back .btn-flip, .card-back .btn-dismiss {
     background: rgba(var(--rgb-moonstone), 0.1);
     border-color: rgba(var(--rgb-moonstone), 0.3);
     color: var(--color-moonstone);
 }
 .card-back .btn-flip:hover {
     background: rgba(var(--rgb-moonstone), 0.2);
+    color: var(--color-ember);
+    border-color: var(--color-ember);
+}
+.card-back .btn-dismiss:hover {
+    background: rgba(var(--rgb-ember), 0.2);
     color: var(--color-ember);
     border-color: var(--color-ember);
 }

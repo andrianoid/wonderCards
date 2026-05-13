@@ -89,6 +89,7 @@ function spawnCard(q, container) {
                 </div>
                 <div class="flip-btn-container">
                     <button class="btn-flip">Flip</button>
+                    <button class="btn-dismiss">Dismiss</button>
                 </div>
                 <div class="card-footer">
                     ${displayTags.map(tag => `<span class="system-tag">${tag}</span>`).join('')}
@@ -101,6 +102,7 @@ function spawnCard(q, container) {
                 </div>
                 <div class="flip-btn-container">
                     <button class="btn-flip">Unflip</button>
+                    <button class="btn-dismiss">Dismiss</button>
                 </div>
             </div>
         </div>
@@ -181,7 +183,7 @@ function makeDraggable(card) {
     let hasMoved = false;
 
     card.addEventListener('mousedown', (e) => {
-        if(e.target.closest('.btn-flip')) return;
+        if(e.target.closest('.btn-flip') || e.target.closest('.btn-dismiss')) return;
         
         isDragging = true;
         hasMoved = false;
@@ -247,6 +249,25 @@ function attachPhysics(card) {
         btn.addEventListener('click', (e) => {
             e.stopPropagation(); // prevent triggering focus if they click flip
             card.classList.toggle('is-flipped');
+        });
+    });
+
+    const dismissBtns = card.querySelectorAll('.btn-dismiss');
+    dismissBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            
+            // Animation for dismissal
+            card.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+            card.style.opacity = '0';
+            card.style.transform += ' scale(0.5)';
+            
+            setTimeout(() => {
+                if (focusedCard === card) {
+                    focusedCard = null;
+                }
+                card.remove();
+            }, 400);
         });
     });
 
