@@ -187,13 +187,22 @@ body {
 /* Tossed State */
 .wonder-card.tossed {
     cursor: grab;
-    opacity: 0.8;
+    opacity: 1; /* Remove transparency */
 }
 .wonder-card.tossed:hover {
-    opacity: 1;
+    filter: brightness(1.1);
 }
 .wonder-card.tossed:active {
     cursor: grabbing;
+}
+
+/* Tossed cards become solid, only the focused card keeps glassmorphism */
+.wonder-card.tossed .ui-panel-surface {
+    background: var(--color-moonstone);
+    backdrop-filter: none;
+}
+.wonder-card.tossed .card-back {
+    background: var(--color-stardust);
 }
 
 /* Focused State */
