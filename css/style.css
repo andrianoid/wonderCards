@@ -187,13 +187,16 @@ body {
 /* Tossed State */
 .wonder-card.tossed {
     cursor: grab;
-    opacity: 1; /* Remove transparency */
+    opacity: 1; 
+    --glow-intensity: 0.02; /* Recedes into the background */
 }
 .wonder-card.tossed:hover {
     filter: brightness(1.1);
+    --glow-intensity: 0.12; /* Reacts when considered */
 }
 .wonder-card.tossed:active {
     cursor: grabbing;
+    --glow-intensity: 0.25; /* Flares up when grabbed */
 }
 
 /* Tossed cards become solid, only the focused card keeps glassmorphism */
@@ -209,24 +212,33 @@ body {
 .wonder-card.focused {
     cursor: default;
     opacity: 1;
-    filter: drop-shadow(0 0 30px rgba(var(--rgb-lumen), 0.15));
+    --glow-intensity: 0.2; /* Steady magical bleed when active */
 }
 .wonder-card.focused .ui-panel-surface {
-    background: rgba(var(--rgb-moonstone), 0.85); /* Less transparent */
-    backdrop-filter: blur(25px); /* More frosted */
+    background: rgba(var(--rgb-moonstone), 0.85);
+    backdrop-filter: blur(25px);
 }
 
-.theme-nature .ui-panel-surface {
-    box-shadow: 0 15px 40px rgba(46, 139, 87, 0.15), 0 5px 15px rgba(0, 0, 0, 0.4), inset 0 0 40px rgba(46, 139, 87, 0.1);
-    border: 1px solid rgba(46, 139, 87, 0.3);
+/* ==========================================
+   Dynamic Theme Variables
+   ========================================== */
+.wonder-card {
+    --theme-r: 255;
+    --theme-g: 255;
+    --theme-b: 255;
+    --glow-intensity: 0.05;
 }
-.theme-cosmic .ui-panel-surface {
-    box-shadow: 0 15px 40px rgba(0, 119, 255, 0.15), 0 5px 15px rgba(0, 0, 0, 0.4), inset 0 0 40px rgba(0, 119, 255, 0.1);
-    border: 1px solid rgba(0, 119, 255, 0.3);
-}
-.theme-sensory .ui-panel-surface {
-    box-shadow: 0 15px 40px rgba(138, 43, 226, 0.15), 0 5px 15px rgba(0, 0, 0, 0.4), inset 0 0 40px rgba(138, 43, 226, 0.1);
-    border: 1px solid rgba(138, 43, 226, 0.3);
+.theme-nature { --theme-r: 46; --theme-g: 139; --theme-b: 87; }
+.theme-cosmic { --theme-r: 0; --theme-g: 119; --theme-b: 255; }
+.theme-sensory { --theme-r: 138; --theme-g: 43; --theme-b: 226; }
+
+.wonder-card .ui-panel-surface {
+    box-shadow: 
+        0 15px 40px rgba(var(--theme-r), var(--theme-g), var(--theme-b), var(--glow-intensity)), 
+        0 5px 15px rgba(0, 0, 0, 0.4), 
+        inset 0 0 40px rgba(var(--theme-r), var(--theme-g), var(--theme-b), 0.1);
+    border: 1px solid rgba(var(--theme-r), var(--theme-g), var(--theme-b), 0.3);
+    transition: box-shadow 0.6s cubic-bezier(0.16, 1, 0.3, 1), background 0.6s ease;
 }
 
 .card-inner {
