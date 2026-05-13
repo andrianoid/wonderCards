@@ -2,6 +2,11 @@ let deck = [];
 let currentZIndex = 10;
 let focusedCard = null;
 
+// Edge Dismiss State
+let pendingDismissCard = null;
+let dismissDwellTimer = null;
+const EDGE_THRESHOLD = 80;
+
 const CARD_WIDTH = 320;
 const CARD_HEIGHT = 480;
 
@@ -34,14 +39,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        header.classList.add('fade-out'); // Fade header so it doesn't distract
+        header.classList.add('fade-out');
 
-        const q = deck.pop(); // Draw from top
+        const q = deck.pop(); 
         spawnCard(q, container);
     });
 
     clearBtn.addEventListener('click', () => {
-        container.innerHTML = ''; // Nuke the stage
+        container.innerHTML = '';
         header.classList.remove('fade-out');
         focusedCard = null;
         currentZIndex = 10;
@@ -49,6 +54,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const stage = document.getElementById('stage-canvas');
     stage.addEventListener('mousedown', (e) => {
+        // Prevent background click from firing if we click the modal
+        if (e.target.closest('dialog')) return;
+
         if (e.target === stage && focusedCard) {
             tossCard(focusedCard);
             focusedCard = null;
@@ -74,7 +82,8 @@ function spawnCard(q, container) {
     cardEl.className = `wonder-card theme-${theme}`;
     cardEl.setAttribute('data-theme', theme);
     
-    // Spawn off-screen bottom
+    cardEl.qData = q; // Save data for edge dismiss re-insertion
+
     cardEl.style.left = `${window.innerWidth / 2 - CARD_WIDTH / 2}px`;
     cardEl.style.top = `${window.innerHeight + 100}px`;
     cardEl.style.transform = `rotate(0deg) scale(0.5)`; 
@@ -89,7 +98,6 @@ function spawnCard(q, container) {
                 </div>
                 <div class="flip-btn-container">
                     <button class="btn-flip">Flip</button>
-                    <button class="btn-dismiss">Dismiss</button>
                 </div>
                 <div class="card-footer">
                     ${displayTags.map(tag => `<span class="system-tag">${tag}</span>`).join('')}
@@ -102,7 +110,6 @@ function spawnCard(q, container) {
                 </div>
                 <div class="flip-btn-container">
                     <button class="btn-flip">Unflip</button>
-                    <button class="btn-dismiss">Dismiss</button>
                 </div>
             </div>
         </div>
@@ -110,10 +117,8 @@ function spawnCard(q, container) {
     
     container.appendChild(cardEl);
     
-    // Trigger reflow to ensure the transition from bottom works
     void cardEl.offsetWidth;
 
-    // Attach Physics & focus
     makeDraggable(cardEl);
     attachPhysics(cardEl);
     
@@ -124,20 +129,17 @@ function tossCard(card) {
     if (!card) return;
     card.classList.remove('focused');
     card.classList.add('tossed');
-    card.classList.remove('is-flipped'); // Unflip when tossed
+    card.classList.remove('is-flipped'); 
     
-    // Assign random position & tilt
     const maxOffsetX = window.innerWidth * 0.4;
     const maxOffsetY = window.innerHeight * 0.35;
     
-    // Random position avoiding the exact center
     let randomOffsetX = (Math.random() - 0.5) * maxOffsetX * 2;
     let randomOffsetY = (Math.random() - 0.5) * maxOffsetY * 2;
     
-    // Push away from center if too close
     if (Math.abs(randomOffsetX) < 150) randomOffsetX = randomOffsetX > 0 ? 150 : -150;
 
-    const randomRotation = (Math.random() - 0.5) * 40; // -20 to 20 deg
+    const randomRotation = (Math.random() - 0.5) * 40; 
     
     const centerX = window.innerWidth / 2 - (CARD_WIDTH / 2);
     const centerY = window.innerHeight / 2 - (CARD_HEIGHT / 2) - 50;
@@ -146,7 +148,6 @@ function tossCard(card) {
     card.style.left = `${centerX + randomOffsetX}px`;
     card.style.top = `${centerY + randomOffsetY}px`;
     
-    // Scale down tossed cards to 0.4
     card.style.transform = `rotate(${randomRotation}deg) scale(0.4)`;
     card.dataset.baseRotation = randomRotation;
     card.dataset.scale = 0.4;
@@ -172,7 +173,7 @@ function focusCard(card) {
     card.style.transform = `rotate(0deg) scale(1)`;
     card.dataset.baseRotation = 0;
     card.dataset.scale = 1;
-    card.style.zIndex = 10000; // Always top
+    card.style.zIndex = 10000; 
     
     focusedCard = card;
 }
@@ -181,19 +182,20 @@ function makeDraggable(card) {
     let isDragging = false;
     let startX, startY, initialLeft, initialTop;
     let hasMoved = false;
+    const edgeOverlay = document.getElementById('edge-glow-overlay');
 
     card.addEventListener('mousedown', (e) => {
-        if(e.target.closest('.btn-flip') || e.target.closest('.btn-dismiss')) return;
+        if(e.target.closest('.btn-flip')) return;
         
         isDragging = true;
         hasMoved = false;
 
         if(card.classList.contains('focused')) {
-            return; // Just track the click, don't physically drag
+            return; 
         }
 
         card.style.zIndex = currentZIndex++; 
-        card.style.transition = 'none'; // Disable transition for instant 1:1 drag tracking
+        card.style.transition = 'none'; 
 
         startX = e.clientX;
         startY = e.clientY;
@@ -202,7 +204,7 @@ function makeDraggable(card) {
 
         const baseRot = parseFloat(card.dataset.baseRotation || 0);
         const scale = parseFloat(card.dataset.scale || 0.4);
-        card.style.transform = `rotate(${baseRot}deg) scale(${scale + 0.05})`; // Slight lift
+        card.style.transform = `rotate(${baseRot}deg) scale(${scale + 0.05})`; 
     });
 
     window.addEventListener('mousemove', (e) => {
@@ -215,11 +217,41 @@ function makeDraggable(card) {
         const dy = e.clientY - startY;
         card.style.left = `${initialLeft + dx}px`;
         card.style.top = `${initialTop + dy}px`;
+
+        // Edge Proximity Detection
+        const isNearEdge = 
+            e.clientX < EDGE_THRESHOLD || 
+            e.clientX > window.innerWidth - EDGE_THRESHOLD ||
+            e.clientY < EDGE_THRESHOLD ||
+            e.clientY > window.innerHeight - EDGE_THRESHOLD;
+
+        if (isNearEdge) {
+            if (!dismissDwellTimer && pendingDismissCard !== card) {
+                dismissDwellTimer = setTimeout(() => {
+                    pendingDismissCard = card;
+                    edgeOverlay.classList.add('is-active');
+                }, 500);
+            }
+        } else {
+            if (dismissDwellTimer) {
+                clearTimeout(dismissDwellTimer);
+                dismissDwellTimer = null;
+            }
+            if (pendingDismissCard === card) {
+                pendingDismissCard = null;
+                edgeOverlay.classList.remove('is-active');
+            }
+        }
     });
 
     window.addEventListener('mouseup', (e) => {
         if (!isDragging) return;
         isDragging = false;
+
+        if (dismissDwellTimer) {
+            clearTimeout(dismissDwellTimer);
+            dismissDwellTimer = null;
+        }
         
         if(card.classList.contains('focused')) {
             if (!hasMoved) {
@@ -229,13 +261,18 @@ function makeDraggable(card) {
             return;
         }
         
+        // Intercept Drop for Edge Dismiss
+        if (pendingDismissCard === card) {
+            edgeOverlay.classList.remove('is-active');
+            showDismissModal(card);
+            return;
+        }
+
         card.style.transition = 'left 0.4s cubic-bezier(0.16, 1, 0.3, 1), top 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
         
         if (!hasMoved) {
-            // It was a click on a tossed card!
             focusCard(card);
         } else {
-            // It was a drag, drop it back down
             const baseRot = parseFloat(card.dataset.baseRotation || 0);
             const scale = parseFloat(card.dataset.scale || 0.4);
             card.style.transform = `rotate(${baseRot}deg) scale(${scale})`;
@@ -243,35 +280,57 @@ function makeDraggable(card) {
     });
 }
 
+function showDismissModal(card) {
+    const modal = document.getElementById('dismiss-modal');
+    const btnYes = document.getElementById('modal-yes');
+    const btnNo = document.getElementById('modal-no');
+
+    modal.showModal();
+
+    // Clear previous event listeners
+    const cloneYes = btnYes.cloneNode(true);
+    const cloneNo = btnNo.cloneNode(true);
+    btnYes.parentNode.replaceChild(cloneYes, btnYes);
+    btnNo.parentNode.replaceChild(cloneNo, btnNo);
+
+    cloneYes.addEventListener('click', () => {
+        modal.close();
+        if(card.qData) {
+            // Shuffle back into deck organically (e.g. at a random index)
+            const insertIdx = Math.floor(Math.random() * deck.length);
+            deck.splice(insertIdx, 0, card.qData);
+        }
+        
+        card.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+        card.style.opacity = '0';
+        card.style.transform += ' scale(0.5)';
+        setTimeout(() => {
+            if (focusedCard === card) focusedCard = null;
+            card.remove();
+        }, 400);
+        pendingDismissCard = null;
+    });
+
+    cloneNo.addEventListener('click', () => {
+        modal.close();
+        // Drop normally
+        const baseRot = parseFloat(card.dataset.baseRotation || 0);
+        const scale = parseFloat(card.dataset.scale || 0.4);
+        card.style.transition = 'left 0.4s cubic-bezier(0.16, 1, 0.3, 1), top 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
+        card.style.transform = `rotate(${baseRot}deg) scale(${scale})`;
+        pendingDismissCard = null;
+    });
+}
+
 function attachPhysics(card) {
     const flipBtns = card.querySelectorAll('.btn-flip');
     flipBtns.forEach(btn => {
         btn.addEventListener('click', (e) => {
-            e.stopPropagation(); // prevent triggering focus if they click flip
+            e.stopPropagation(); 
             card.classList.toggle('is-flipped');
         });
     });
 
-    const dismissBtns = card.querySelectorAll('.btn-dismiss');
-    dismissBtns.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            
-            // Animation for dismissal
-            card.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
-            card.style.opacity = '0';
-            card.style.transform += ' scale(0.5)';
-            
-            setTimeout(() => {
-                if (focusedCard === card) {
-                    focusedCard = null;
-                }
-                card.remove();
-            }, 400);
-        });
-    });
-
-    // Tactile Tilt only applies to the focused card to keep the mess clean
     card.addEventListener('mousemove', (e) => {
         if(card.classList.contains('is-flipped') || !card.classList.contains('focused')) return; 
         

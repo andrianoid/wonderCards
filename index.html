@@ -13,6 +13,9 @@
 </head>
 <body class="view-scatter">
     
+    <!-- Edge Glow Overlay -->
+    <div id="edge-glow-overlay" class="edge-glow-overlay"></div>
+
     <!-- The Freeform Spatial Canvas -->
     <main class="stage-canvas" id="stage-canvas">
         <header class="app-header" id="app-header">
@@ -30,6 +33,16 @@
         <button id="draw-btn" class="btn-magic" disabled>Loading Deck...</button>
         <button id="clear-btn" class="btn-ghost">Clear Stage</button>
     </div>
+
+    <!-- Confirmation Modal -->
+    <dialog id="dismiss-modal" class="ui-panel-surface glass-modal">
+        <h3 class="modal-title">Discard Question?</h3>
+        <p>Return this question to the deck?</p>
+        <div class="modal-actions">
+            <button id="modal-yes" class="btn-magic">Yes</button>
+            <button id="modal-no" class="btn-ghost">No</button>
+        </div>
+    </dialog>
 
     <!-- JS -->
     <script src="js/app.js"></script>
