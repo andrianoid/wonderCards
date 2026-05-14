@@ -15,18 +15,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     const clearBtn = document.getElementById('clear-btn');
     const container = document.getElementById('card-container');
     const header = document.getElementById('app-header');
-    
+
     // Fetch the beautiful questions
     try {
         const response = await fetch('beautifulquestions.json');
         const questions = await response.json();
-        
+
         // Shuffle and store in memory
         deck = questions.sort(() => 0.5 - Math.random());
-        
+
         drawBtn.textContent = "Draw a Question";
         drawBtn.disabled = false;
-        
+
     } catch (error) {
         console.error("Failed to load wonder cards:", error);
         drawBtn.textContent = "Deck Error";
@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         header.classList.add('fade-out');
 
-        const q = deck.pop(); 
+        const q = deck.pop();
         spawnCard(q, container);
     });
 
@@ -52,7 +52,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         currentZIndex = 10;
         updateWhisper("draw to spark.");
         const voidRes = document.getElementById('void-resonance');
-        if(voidRes) voidRes.classList.remove('is-active');
+        if (voidRes) voidRes.classList.remove('is-active');
     });
 
     const stage = document.getElementById('stage-canvas');
@@ -86,9 +86,9 @@ function updateWhisper(text) {
 }
 
 function spawnCard(q, container) {
-    let theme = 'nature'; 
+    let theme = 'nature';
     const tags = q.tags.map(t => t.toLowerCase());
-    
+
     if (tags.some(t => t.includes('cosmic') || t.includes('star') || t.includes('space') || t.includes('time') || t.includes('universe'))) {
         theme = 'cosmic';
     } else if (tags.some(t => t.includes('sound') || t.includes('sense') || t.includes('synesthesia') || t.includes('color') || t.includes('music'))) {
@@ -96,18 +96,18 @@ function spawnCard(q, container) {
     } else if (tags.some(t => t.includes('nature') || t.includes('tree') || t.includes('water') || t.includes('earth') || t.includes('animal'))) {
         theme = 'nature';
     }
-    
+
     const displayTags = q.tags.slice(0, 3);
-    
+
     const cardEl = document.createElement('article');
     cardEl.className = `wonder-card theme-${theme}`;
     cardEl.setAttribute('data-theme', theme);
-    
+
     cardEl.qData = q; // Save data for edge dismiss re-insertion
 
     cardEl.style.left = `${window.innerWidth / 2 - CARD_WIDTH / 2}px`;
     cardEl.style.top = `${window.innerHeight + 100}px`;
-    cardEl.style.transform = `rotate(0deg) scale(0.5)`; 
+    cardEl.style.transform = `rotate(0deg) scale(0.5)`;
     cardEl.dataset.baseRotation = 0;
     cardEl.dataset.scale = 1;
 
@@ -115,32 +115,20 @@ function spawnCard(q, container) {
         <div class="card-inner">
             <div class="card-front ui-panel-surface">
                 <div class="card-content">
-                    <h2 class="beautiful-question">${q.question}</h2>
-                </div>
-                <div class="flip-btn-container">
-                    <button class="btn-flip">Flip</button>
-                </div>
-                <div class="card-footer">
-                    ${displayTags.map(tag => `<span class="system-tag">${tag}</span>`).join('')}
+                    <p class="beautiful-question">${q.question}</p>
                 </div>
             </div>
             <div class="card-back ui-panel-surface">
                 <div class="card-back-logo">
                     <img src="assets/logo-mark.png" alt="Wonder Cards Icon">
                 </div>
-                <div class="card-content">
-                    <h3>The Flip</h3>
-                    <p>How does this question disrupt your current perspective?</p>
-                </div>
-                <div class="flip-btn-container">
-                    <button class="btn-flip">Unflip</button>
-                </div>
+
             </div>
         </div>
     `;
-    
+
     container.appendChild(cardEl);
-    
+
     void cardEl.offsetWidth;
 
     cardEl.classList.add('is-hot');
@@ -148,7 +136,7 @@ function spawnCard(q, container) {
 
     makeDraggable(cardEl);
     attachPhysics(cardEl);
-    
+
     focusCard(cardEl);
 }
 
@@ -156,61 +144,61 @@ function tossCard(card, targetEvent = null) {
     if (!card) return;
     card.classList.remove('focused');
     card.classList.add('tossed');
-    card.classList.remove('is-flipped'); 
-    
+    card.classList.remove('is-flipped');
+
     let targetX, targetY;
     if (targetEvent) {
         // Place near where they clicked
         targetX = targetEvent.clientX - (CARD_WIDTH / 2) + (Math.random() - 0.5) * 40;
         targetY = targetEvent.clientY - (CARD_HEIGHT / 2) + (Math.random() - 0.5) * 40;
-        
+
         // Keep it roughly on screen
         targetX = Math.max(50, Math.min(window.innerWidth - CARD_WIDTH - 50, targetX));
         targetY = Math.max(50, Math.min(window.innerHeight - CARD_HEIGHT - 50, targetY));
     } else {
         const maxOffsetX = window.innerWidth * 0.4;
         const maxOffsetY = window.innerHeight * 0.35;
-        
+
         let randomOffsetX = (Math.random() - 0.5) * maxOffsetX * 2;
         let randomOffsetY = (Math.random() - 0.5) * maxOffsetY * 2;
-        
+
         if (Math.abs(randomOffsetX) < 150) randomOffsetX = randomOffsetX > 0 ? 150 : -150;
-        
+
         const centerX = window.innerWidth / 2 - (CARD_WIDTH / 2);
         const centerY = window.innerHeight / 2 - (CARD_HEIGHT / 2) - 50;
         targetX = centerX + randomOffsetX;
         targetY = centerY + randomOffsetY;
     }
 
-    const randomRotation = (Math.random() - 0.5) * 40; 
-    
+    const randomRotation = (Math.random() - 0.5) * 40;
+
     card.style.transition = 'left 0.8s cubic-bezier(0.16, 1, 0.3, 1), top 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1)';
     card.style.left = `${targetX}px`;
     card.style.top = `${targetY}px`;
-    
+
     card.style.transform = `rotate(${randomRotation}deg) scale(0.4)`;
     card.dataset.baseRotation = randomRotation;
     card.dataset.scale = 0.4;
     card.style.zIndex = currentZIndex++;
-    
+
     // Check if stage is empty of focused cards
     if (!focusedCard) {
         updateWhisper("thoughts accumulate.");
         const voidRes = document.getElementById('void-resonance');
-        if(voidRes) voidRes.classList.remove('is-active');
+        if (voidRes) voidRes.classList.remove('is-active');
     }
 }
 
 function focusCard(card) {
     if (focusedCard === card) return;
-    
+
     if (focusedCard) {
         tossCard(focusedCard);
     }
-    
+
     card.classList.remove('tossed');
     card.classList.add('focused');
-    
+
     const centerX = window.innerWidth / 2 - (CARD_WIDTH / 2);
     const centerY = window.innerHeight / 2 - (CARD_HEIGHT / 2) - 50;
 
@@ -220,12 +208,12 @@ function focusCard(card) {
     card.style.transform = `rotate(0deg) scale(1)`;
     card.dataset.baseRotation = 0;
     card.dataset.scale = 1;
-    card.style.zIndex = 10000; 
-    
+    card.style.zIndex = 10000;
+
     focusedCard = card;
     updateWhisper("the void rests the mind.");
     const voidRes = document.getElementById('void-resonance');
-    if(voidRes) voidRes.classList.add('is-active');
+    if (voidRes) voidRes.classList.add('is-active');
 }
 
 function makeDraggable(card) {
@@ -235,19 +223,19 @@ function makeDraggable(card) {
     const edgeOverlay = document.getElementById('edge-glow-overlay');
 
     card.addEventListener('mousedown', (e) => {
-        if(e.target.closest('.btn-flip')) return;
-        
+        if (e.target.closest('.btn-flip')) return;
+
         isDragging = true;
         hasMoved = false;
 
         card.classList.add('is-hot');
 
-        if(card.classList.contains('focused')) {
-            return; 
+        if (card.classList.contains('focused')) {
+            return;
         }
 
-        card.style.zIndex = currentZIndex++; 
-        card.style.transition = 'none'; 
+        card.style.zIndex = currentZIndex++;
+        card.style.transition = 'none';
 
         startX = e.clientX;
         startY = e.clientY;
@@ -256,14 +244,14 @@ function makeDraggable(card) {
 
         const baseRot = parseFloat(card.dataset.baseRotation || 0);
         const scale = parseFloat(card.dataset.scale || 0.4);
-        card.style.transform = `rotate(${baseRot}deg) scale(${scale + 0.05})`; 
+        card.style.transform = `rotate(${baseRot}deg) scale(${scale + 0.05})`;
     });
 
     window.addEventListener('mousemove', (e) => {
         if (!isDragging) return;
         hasMoved = true;
-        
-        if(card.classList.contains('focused')) return;
+
+        if (card.classList.contains('focused')) return;
 
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
@@ -271,8 +259,8 @@ function makeDraggable(card) {
         card.style.top = `${initialTop + dy}px`;
 
         // Edge Proximity Detection
-        const isNearEdge = 
-            e.clientX < EDGE_THRESHOLD || 
+        const isNearEdge =
+            e.clientX < EDGE_THRESHOLD ||
             e.clientX > window.innerWidth - EDGE_THRESHOLD ||
             e.clientY < EDGE_THRESHOLD ||
             e.clientY > window.innerHeight - EDGE_THRESHOLD;
@@ -281,13 +269,13 @@ function makeDraggable(card) {
         const dist = Math.min(e.clientX, window.innerWidth - e.clientX, e.clientY, window.innerHeight - e.clientY);
         let pull = 0;
         if (dist < 250) pull = 1 - (dist / 250);
-        
+
         const r = Math.round(216 + (255 - 216) * pull);
         const g = Math.round(216 + (92 - 216) * pull);
         const b = Math.round(221 + (31 - 221) * pull);
         const blur = Math.round(20 + 60 * pull);
         const opacity = Math.min(0.6, 0.15 + pull);
-        
+
         edgeOverlay.style.setProperty('--edge-r', r);
         edgeOverlay.style.setProperty('--edge-g', g);
         edgeOverlay.style.setProperty('--edge-b', b);
@@ -319,7 +307,7 @@ function makeDraggable(card) {
     window.addEventListener('mouseup', (e) => {
         if (!isDragging) return;
         isDragging = false;
-        
+
         card.classList.remove('is-hot');
         edgeOverlay.style.setProperty('--edge-opacity', 0);
 
@@ -327,15 +315,15 @@ function makeDraggable(card) {
             clearTimeout(dismissDwellTimer);
             dismissDwellTimer = null;
         }
-        
-        if(card.classList.contains('focused')) {
+
+        if (card.classList.contains('focused')) {
             if (!hasMoved) {
                 tossCard(card);
                 focusedCard = null;
             }
             return;
         }
-        
+
         // Intercept Drop for Edge Dismiss
         if (pendingDismissCard === card) {
             edgeOverlay.classList.remove('is-active');
@@ -344,7 +332,7 @@ function makeDraggable(card) {
         }
 
         card.style.transition = 'left 0.4s cubic-bezier(0.16, 1, 0.3, 1), top 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
-        
+
         if (!hasMoved) {
             focusCard(card);
         } else {
@@ -371,12 +359,12 @@ function showDismissModal(card) {
 
     cloneYes.addEventListener('click', () => {
         modal.close();
-        if(card.qData) {
+        if (card.qData) {
             // Shuffle back into deck organically (e.g. at a random index)
             const insertIdx = Math.floor(Math.random() * deck.length);
             deck.splice(insertIdx, 0, card.qData);
         }
-        
+
         card.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
         card.style.opacity = '0';
         card.style.transform += ' scale(0.5)';
@@ -402,18 +390,18 @@ function attachPhysics(card) {
     const flipBtns = card.querySelectorAll('.btn-flip');
     flipBtns.forEach(btn => {
         btn.addEventListener('click', (e) => {
-            e.stopPropagation(); 
+            e.stopPropagation();
             card.classList.toggle('is-flipped');
         });
     });
 
     card.addEventListener('mousemove', (e) => {
-        if(card.classList.contains('is-flipped') || !card.classList.contains('focused')) return; 
-        
+        if (card.classList.contains('is-flipped') || !card.classList.contains('focused')) return;
+
         const rect = card.getBoundingClientRect();
         const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top; 
-        
+        const y = e.clientY - rect.top;
+
         const centerX = rect.width / 2;
         const centerY = rect.height / 2;
         const rotateX = ((y - centerY) / centerY) * -10;
@@ -423,7 +411,7 @@ function attachPhysics(card) {
     });
 
     card.addEventListener('mouseleave', () => {
-        if(!card.classList.contains('is-flipped')) {
+        if (!card.classList.contains('is-flipped')) {
             card.querySelector('.card-inner').style.transform = `rotateX(0deg) rotateY(0deg)`;
         }
     });
@@ -445,33 +433,33 @@ function createPoof(card) {
         document.body.appendChild(particle);
 
         // Roughly distribute around the 360 degrees, with random perturbation
-        const angle = (Math.PI * 2 * (i / numParticles)) + (Math.random() - 0.5) * 0.8; 
-        
+        const angle = (Math.PI * 2 * (i / numParticles)) + (Math.random() - 0.5) * 0.8;
+
         const centerX = rect.left + rect.width / 2;
         const centerY = rect.top + rect.height / 2;
-        
+
         // Approximate the edge of the card
         const radiusX = rect.width / 2;
         const radiusY = rect.height / 2;
-        
+
         // Start just at the edge
         const startX = centerX + Math.cos(angle) * (radiusX * 0.95);
         const startY = centerY + Math.sin(angle) * (radiusY * 0.95);
 
-        const travel = 15 + Math.random() * 25; 
+        const travel = 15 + Math.random() * 25;
         const tx = Math.cos(angle) * travel;
         const ty = Math.sin(angle) * travel;
-        
+
         particle.style.left = `${startX}px`;
         particle.style.top = `${startY}px`;
         particle.style.background = `rgb(${rgb})`;
         particle.style.boxShadow = `0 0 10px rgba(${rgb}, 0.8)`;
-        
+
         void particle.offsetWidth;
-        
+
         particle.style.transform = `translate(${tx}px, ${ty}px) scale(0)`;
         particle.style.opacity = '0';
-        
+
         setTimeout(() => particle.remove(), 600);
     }
 }
