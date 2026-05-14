@@ -114,6 +114,46 @@ function spawnCard(q, container) {
     cardEl.innerHTML = `
         <div class="card-inner">
             <div class="card-front ui-panel-surface">
+                <svg class="deco-border" viewBox="0 0 320 480" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Delicate outer frame -->
+                    <rect x="12" y="12" width="296" height="456" fill="none" stroke="currentColor" stroke-width="0.5" opacity="0.3"/>
+                    
+                    <!-- Inner structural frame -->
+                    <path d="
+                        M 40,20 L 280,20
+                        M 40,460 L 280,460
+                        M 20,40 L 20,440
+                        M 300,40 L 300,440
+                    " fill="none" stroke="currentColor" stroke-width="1" opacity="0.8"/>
+
+                    <!-- Corner step-downs -->
+                    <path d="
+                        M 20,40 L 30,40 L 30,30 L 40,30 L 40,20
+                        M 300,40 L 290,40 L 290,30 L 280,30 L 280,20
+                        M 20,440 L 30,440 L 30,450 L 40,450 L 40,460
+                        M 300,440 L 290,440 L 290,450 L 280,450 L 280,460
+                    " fill="none" stroke="currentColor" stroke-width="1" opacity="0.8"/>
+
+                    <!-- Corner geometric brackets -->
+                    <path d="
+                        M 50,30 L 50,50 L 30,50
+                        M 270,30 L 270,50 L 290,50
+                        M 50,450 L 50,430 L 30,430
+                        M 270,450 L 270,430 L 290,430
+                    " fill="none" stroke="currentColor" stroke-width="0.5" opacity="0.6"/>
+
+                    <!-- Whimsical dot accents -->
+                    <circle cx="40" cy="40" r="1.5" fill="currentColor" opacity="0.8"/>
+                    <circle cx="280" cy="40" r="1.5" fill="currentColor" opacity="0.8"/>
+                    <circle cx="40" cy="440" r="1.5" fill="currentColor" opacity="0.8"/>
+                    <circle cx="280" cy="440" r="1.5" fill="currentColor" opacity="0.8"/>
+
+                    <!-- Subtle edge anchors -->
+                    <circle cx="160" cy="12" r="2" fill="currentColor" opacity="0.5"/>
+                    <circle cx="160" cy="468" r="2" fill="currentColor" opacity="0.5"/>
+                    <circle cx="12" cy="240" r="2" fill="currentColor" opacity="0.5"/>
+                    <circle cx="308" cy="240" r="2" fill="currentColor" opacity="0.5"/>
+                </svg>
                 <div class="card-content">
                     <p class="beautiful-question">${q.question}</p>
                 </div>
