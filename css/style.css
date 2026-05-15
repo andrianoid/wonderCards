@@ -282,8 +282,7 @@ body {
 }
 
 .wonder-card.focused .ui-panel-surface {
-    background: rgba(var(--rgb-moonstone), 0.85);
-    backdrop-filter: blur(25px);
+    background: var(--color-moonstone);
 }
 
 /* ==========================================
