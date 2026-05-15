@@ -545,7 +545,8 @@ function makeDraggable(card) {
         const rotX = parseFloat(card.dataset.rotateX || 0);
         const baseRot = parseFloat(card.dataset.baseRotation || 0);
         const scale = parseFloat(card.dataset.scale || 0.4);
-        card.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateZ(${baseRot}deg) scale(${scale + 0.05})`;
+        const currentDepthScale = getDepthScale(initialTop);
+        card.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateZ(${baseRot}deg) scale(${(scale * currentDepthScale) + 0.05})`;
     });
 
     window.addEventListener('mousemove', (e) => {
@@ -654,7 +655,9 @@ function makeDraggable(card) {
             const rotX = parseFloat(card.dataset.rotateX || 0);
             const baseRot = parseFloat(card.dataset.baseRotation || 0);
             const scale = parseFloat(card.dataset.scale || 0.4);
-            card.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateZ(${baseRot}deg) scale(${scale})`;
+            const currentTop = parseFloat(card.style.top || 0);
+            const currentDepthScale = getDepthScale(currentTop);
+            card.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateZ(${baseRot}deg) scale(${scale * currentDepthScale})`;
             if(card.id !== 'origin-deck') createPoof(card);
         }
     });
