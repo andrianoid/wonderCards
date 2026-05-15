@@ -16,11 +16,13 @@ let lampVelocityY = 0;
 let lampCurrentAngle = 0;
 let lampAngularVelocity = 0;
 
+const HORIZON_Y = 200;
+
 function getDepthScale(y) {
-    // Top of screen (0) = 0.5 scale
-    // Bottom of screen (innerHeight) = 1.2 scale
-    const ratio = Math.max(0, Math.min(1, y / window.innerHeight));
-    return 0.5 + (ratio * 0.7);
+    // Horizon (HORIZON_Y) = 0.3 scale
+    // Bottom of screen (innerHeight) = 1.0 scale
+    const ratio = Math.max(0, Math.min(1, (y - HORIZON_Y) / (window.innerHeight - HORIZON_Y)));
+    return 0.3 + (ratio * 0.7);
 }
 
 const CARD_WIDTH = 320;
@@ -188,7 +190,8 @@ function runLampPhysics() {
         
         if (beam) {
             // The beam's gradient fading matches the distance to the deck surface
-            beam.style.background = `linear-gradient(to bottom, rgba(255, 255, 255, 0.15) 0%, transparent ${deckCenterY - lampCurrentY - 100}px)`;
+            const distanceToFloor = deckCenterY - lampCurrentY;
+            beam.style.background = `linear-gradient(to bottom, rgba(255, 255, 255, 0.15) 0%, transparent ${distanceToFloor + 50}px)`;
         }
         
         if (floorSpotlight) {
@@ -445,12 +448,12 @@ function tossCard(card, targetEvent = null) {
         targetX = targetEvent.clientX - (CARD_WIDTH / 2) + (Math.random() - 0.5) * 40;
         targetY = targetEvent.clientY - (CARD_HEIGHT / 2) + (Math.random() - 0.5) * 40;
 
-        // Keep it roughly on screen
+        // Keep it roughly on screen, respecting the horizon
         targetX = Math.max(50, Math.min(window.innerWidth - CARD_WIDTH - 50, targetX));
-        targetY = Math.max(50, Math.min(window.innerHeight - CARD_HEIGHT - 50, targetY));
+        targetY = Math.max(HORIZON_Y, Math.min(window.innerHeight - CARD_HEIGHT - 50, targetY));
     } else {
         const maxOffsetX = window.innerWidth * 0.4;
-        const maxOffsetY = window.innerHeight * 0.35;
+        const maxOffsetY = (window.innerHeight - HORIZON_Y) * 0.35;
 
         let randomOffsetX = (Math.random() - 0.5) * maxOffsetX * 2;
         let randomOffsetY = (Math.random() - 0.5) * maxOffsetY * 2;
@@ -458,9 +461,10 @@ function tossCard(card, targetEvent = null) {
         if (Math.abs(randomOffsetX) < 150) randomOffsetX = randomOffsetX > 0 ? 150 : -150;
 
         const centerX = window.innerWidth / 2 - (CARD_WIDTH / 2);
-        const centerY = window.innerHeight / 2 - (CARD_HEIGHT / 2) - 50;
+        const centerY = HORIZON_Y + (window.innerHeight - HORIZON_Y) / 2 - (CARD_HEIGHT / 2) - 50;
         targetX = centerX + randomOffsetX;
         targetY = centerY + randomOffsetY;
+        targetY = Math.max(HORIZON_Y, targetY);
     }
 
     const randomRotation = (Math.random() - 0.5) * 40;
@@ -470,10 +474,10 @@ function tossCard(card, targetEvent = null) {
     card.style.top = `${targetY}px`;
 
     const depthScale = getDepthScale(targetY);
-    card.style.transform = `perspective(1000px) rotateX(60deg) rotateZ(${randomRotation}deg) scale(${0.4 * depthScale})`;
+    card.style.transform = `perspective(1000px) rotateX(60deg) rotateZ(${randomRotation}deg) scale(${0.35 * depthScale})`;
     card.dataset.rotateX = 60;
     card.dataset.baseRotation = randomRotation;
-    card.dataset.scale = 0.4;
+    card.dataset.scale = 0.35;
     card.style.zIndex = currentZIndex++;
 
     // Check if stage is empty of focused cards
@@ -553,7 +557,7 @@ function makeDraggable(card) {
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
         const newX = initialLeft + dx;
-        const newY = initialTop + dy;
+        const newY = Math.max(HORIZON_Y, initialTop + dy); // Constrain depth to horizon
         
         card.style.left = `${newX}px`;
         card.style.top = `${newY}px`;
