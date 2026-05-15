@@ -53,11 +53,31 @@ body {
 /* ==========================================
    Origin Deck & Spotlight (3D Spatial Anchor)
    ========================================== */
+.lamp-rig {
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    width: 160px;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 5;
+    transform-origin: top center;
+}
+
+.lamp-svg {
+    position: absolute;
+    top: 0;
+    left: -80px; /* shift left so the pivot point (center of 160px) aligns perfectly with the left: 50% rig */
+}
+
 .deck-light-beam {
     position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    pointer-events: none;
-    z-index: 0;
+    top: 188px; 
+    left: 0;
+    width: 1200px;
+    height: 150vh;
+    transform: translateX(-50%);
+    clip-path: polygon(calc(50% - 15px) 0, calc(50% + 15px) 0, 100% 100%, 0 100%);
     mix-blend-mode: screen;
 }
 

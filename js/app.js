@@ -7,6 +7,12 @@ let pendingDismissCard = null;
 let dismissDwellTimer = null;
 const EDGE_THRESHOLD = 80;
 
+let lampTargetX = window.innerWidth / 2;
+let lampCurrentX = window.innerWidth / 2;
+let lampVelocityX = 0;
+let lampCurrentAngle = 0;
+let lampAngularVelocity = 0;
+
 const CARD_WIDTH = 320;
 const CARD_HEIGHT = 480;
 
@@ -72,7 +78,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         originDeck.dataset.scale = 0.35;
         originDeck.style.transform = `perspective(1000px) rotateX(60deg) rotateZ(-25deg) scale(0.35)`;
         makeDraggable(originDeck);
-        updateSpotlightPosition();
+        
+        lampTargetX = window.innerWidth * 0.5;
+        lampCurrentX = window.innerWidth * 0.5;
     }
     stage.addEventListener('mousedown', (e) => {
         // Prevent background click from firing if we click the modal
@@ -116,41 +124,62 @@ function updateDeckVisuals() {
     originDeck.style.boxShadow = shadows.join(', ');
 }
 
-function updateSpotlightPosition() {
+function runLampPhysics() {
     const originDeck = document.getElementById('origin-deck');
-    const spotlight = document.getElementById('deck-spotlight');
+    const lampRig = document.getElementById('lamp-rig');
+    const floorSpotlight = document.getElementById('deck-spotlight');
     const beam = document.getElementById('deck-light-beam');
     
-    if (originDeck) {
-        const left = parseFloat(originDeck.style.left) || originDeck.offsetLeft;
-        const top = parseFloat(originDeck.style.top) || originDeck.offsetTop;
-        const deckCenterX = left + 160; // 320 / 2
-        const deckCenterY = top + 240;  // 480 / 2
+    if (originDeck && lampRig) {
+        const deckLeft = parseFloat(originDeck.style.left) || originDeck.offsetLeft;
+        const deckTop = parseFloat(originDeck.style.top) || originDeck.offsetTop;
+        const deckCenterX = deckLeft + 160; // 320 / 2
+        const deckCenterY = deckTop + 240;  // 480 / 2
         
-        if (spotlight) {
-            spotlight.style.left = `${deckCenterX}px`;
-            spotlight.style.top = `${deckCenterY}px`;
-        }
+        lampTargetX = deckCenterX;
+        
+        // 1. Sliding Physics
+        const springTension = 0.03;
+        const friction = 0.82;
+        
+        const forceX = (lampTargetX - lampCurrentX) * springTension;
+        lampVelocityX += forceX;
+        lampVelocityX *= friction;
+        lampCurrentX += lampVelocityX;
+        
+        // 2. Swinging Physics (Momentum from sliding velocity)
+        // If sliding right (positive velocity), it tilts left (negative angle)
+        const targetAngle = -lampVelocityX * 0.6;
+        
+        const pendulumTension = 0.08;
+        const pendulumFriction = 0.90;
+        
+        const forceAngle = (targetAngle - lampCurrentAngle) * pendulumTension;
+        lampAngularVelocity += forceAngle;
+        lampAngularVelocity *= pendulumFriction;
+        lampCurrentAngle += lampAngularVelocity;
+        
+        // Apply physics to the lamp rig
+        lampRig.style.transform = `translateX(calc(${lampCurrentX}px - 50%)) rotate(${lampCurrentAngle}deg)`;
         
         if (beam) {
-            // Light source at top center
-            const lightSourceX = window.innerWidth / 2;
-            
-            // Generate a dynamic cone mapping from top-center to the deck's bounds
-            const tl = `${lightSourceX - 60}px 0px`;
-            const tr = `${lightSourceX + 60}px 0px`;
-            
-            // The beam spreads to encapsulate the deck
-            const br = `${deckCenterX + 350}px ${deckCenterY + 100}px`;
-            const bl = `${deckCenterX - 350}px ${deckCenterY + 100}px`;
-            
-            beam.style.clipPath = `polygon(${tl}, ${tr}, ${br}, ${bl})`;
-            
-            // Subtle fade gradient matching the deck's Y distance
-            beam.style.background = `linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 0%, transparent ${deckCenterY}px)`;
+            // The beam's gradient fading matches the distance to the deck surface
+            beam.style.background = `linear-gradient(to bottom, rgba(255, 255, 255, 0.15) 0%, transparent ${deckCenterY - 188 + 150}px)`;
+        }
+        
+        if (floorSpotlight) {
+            // The 3D floor spotlight must physically sweep across the table as the lamp swings
+            const hitX = lampCurrentX + Math.tan(lampCurrentAngle * Math.PI / 180) * deckCenterY;
+            floorSpotlight.style.left = `${hitX}px`;
+            floorSpotlight.style.top = `${deckCenterY}px`;
         }
     }
+    
+    requestAnimationFrame(runLampPhysics);
 }
+
+// Start physics loop
+requestAnimationFrame(runLampPhysics);
 
 function updateWhisper(text) {
     const log = document.getElementById('whisper-log');
@@ -497,10 +526,6 @@ function makeDraggable(card) {
         const dy = e.clientY - startY;
         card.style.left = `${initialLeft + dx}px`;
         card.style.top = `${initialTop + dy}px`;
-        
-        if (card.id === 'origin-deck') {
-            updateSpotlightPosition();
-        }
 
         // Edge Proximity Detection
         const isNearEdge =
