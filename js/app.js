@@ -33,16 +33,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     drawBtn.addEventListener('click', () => {
-        if (deck.length === 0) {
-            drawBtn.textContent = "Deck Empty";
-            drawBtn.disabled = true;
-            return;
-        }
+        if (deck.length === 0 || drawBtn.disabled) return;
 
+        drawBtn.disabled = true;
         header.classList.add('fade-out');
 
         const q = deck.pop();
         spawnCard(q, container);
+        
+        // Wait for the full orchestration (entry + pause + flip) before re-enabling
+        setTimeout(() => {
+            if(deck.length > 0) drawBtn.disabled = false;
+        }, 2200);
     });
 
     clearBtn.addEventListener('click', () => {
@@ -167,17 +169,130 @@ function spawnCard(q, container) {
         </div>
     `;
 
+    // Start with the logo facing us
+    cardEl.classList.add('is-flipped');
     container.appendChild(cardEl);
-
     void cardEl.offsetWidth;
 
+    // Trigger the underlying CSS engine to set final target positions
+    focusCard(cardEl);
     cardEl.classList.add('is-hot');
-    setTimeout(() => cardEl.classList.remove('is-hot'), 100);
 
+    // Mathematically define the randomized WAAPI entry animation
+    const animations = ['tornado', 'feather', 'overshoot'];
+    const entryStyle = animations[Math.floor(Math.random() * animations.length)];
+    
+    const startX = window.innerWidth / 2 - CARD_WIDTH / 2;
+    const startY = window.innerHeight + 200;
+    const targetX = parseFloat(cardEl.style.left);
+    const targetY = parseFloat(cardEl.style.top);
+    
+    let keyframes = [];
+    let options = { duration: 800, fill: 'forwards', easing: 'ease-out' };
+    
+    if (entryStyle === 'tornado') {
+        keyframes = [
+            { transform: `rotate(-720deg) scale(0.2)`, left: `${startX}px`, top: `${startY}px` },
+            { transform: `rotate(0deg) scale(1)`, left: `${targetX}px`, top: `${targetY}px` }
+        ];
+        options.easing = 'cubic-bezier(0.16, 1, 0.3, 1)';
+    } else if (entryStyle === 'feather') {
+        keyframes = [
+            { transform: `rotate(15deg) scale(0.5)`, left: `${startX}px`, top: `${startY}px`, offset: 0 },
+            { transform: `rotate(-10deg) scale(0.7)`, left: `${startX - 150}px`, top: `${startY - 200}px`, offset: 0.4 },
+            { transform: `rotate(5deg) scale(0.9)`, left: `${startX + 100}px`, top: `${startY - 400}px`, offset: 0.7 },
+            { transform: `rotate(0deg) scale(1)`, left: `${targetX}px`, top: `${targetY}px`, offset: 1 }
+        ];
+        options.duration = 1200;
+        options.easing = 'ease-in-out';
+    } else { // overshoot
+        keyframes = [
+            { transform: `rotate(0deg) scale(0.2)`, left: `${startX}px`, top: `${startY}px`, offset: 0 },
+            { transform: `rotate(0deg) scale(1.05)`, left: `${targetX}px`, top: `${targetY - 60}px`, offset: 0.7 },
+            { transform: `rotate(0deg) scale(1)`, left: `${targetX}px`, top: `${targetY}px`, offset: 1 }
+        ];
+        options.duration = 700;
+        options.easing = 'cubic-bezier(0.34, 1.56, 0.64, 1)'; 
+    }
+    
+    // Inject dynamic physics over the CSS transitions
+    const entryAnim = cardEl.animate(keyframes, options);
+    
+    entryAnim.onfinish = () => {
+        // Disable CSS transition for a clean handoff
+        cardEl.style.transition = 'none';
+        
+        // Ensure final state is locked
+        cardEl.style.left = `${targetX}px`;
+        cardEl.style.top = `${targetY}px`;
+        cardEl.style.transform = `rotate(0deg) scale(1)`;
+        
+        void cardEl.offsetWidth;
+        
+        // Restore transition
+        cardEl.style.transition = 'left 0.8s cubic-bezier(0.16, 1, 0.3, 1), top 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1)';
+        
+        entryAnim.cancel(); // Snap to the underlying CSS target state
+        cardEl.classList.remove('is-hot');
+        
+        // Let the user admire the logo for 1000ms
+        setTimeout(() => {
+            performWhimsicalFlip(cardEl);
+        }, 1000);
+    };
+
+    // We enable physics now, but the WAAPI animation visually overrides until it finishes
     makeDraggable(cardEl);
     attachPhysics(cardEl);
+}
 
-    focusCard(cardEl);
+function performWhimsicalFlip(card) {
+    const inner = card.querySelector('.card-inner');
+    const flips = ['heavy', 'magic', 'wobbly'];
+    const flipStyle = flips[Math.floor(Math.random() * flips.length)];
+    
+    let keyframes = [];
+    let options = { duration: 800, fill: 'forwards' };
+    
+    if (flipStyle === 'heavy') {
+        keyframes = [
+            { transform: 'rotateY(180deg)' },
+            { transform: 'rotateY(0deg)' }
+        ];
+        options.duration = 1400;
+        options.easing = 'cubic-bezier(0.4, 0, 0.2, 1)';
+    } else if (flipStyle === 'magic') {
+        keyframes = [
+            { transform: 'rotateY(180deg) scale(1)' },
+            { transform: 'rotateY(90deg) scale(1.15)' },
+            { transform: 'rotateY(0deg) scale(1)' }
+        ];
+        options.duration = 500;
+        options.easing = 'ease-out';
+    } else { // wobbly
+        keyframes = [
+            { transform: 'rotateY(180deg)' },
+            { transform: 'rotateY(-20deg)', offset: 0.6 },
+            { transform: 'rotateY(10deg)', offset: 0.8 },
+            { transform: 'rotateY(0deg)', offset: 1 }
+        ];
+        options.duration = 1000;
+        options.easing = 'linear';
+    }
+    
+    const flipAnim = inner.animate(keyframes, options);
+    flipAnim.onfinish = () => {
+        // Disable CSS transition temporarily for a clean handoff
+        inner.style.transition = 'none';
+        card.classList.remove('is-flipped');
+        
+        // Force reflow
+        void inner.offsetWidth;
+        
+        // Restore CSS engine
+        inner.style.transition = '';
+        flipAnim.cancel(); // Snap back to standard CSS engine
+    };
 }
 
 function tossCard(card, targetEvent = null) {
