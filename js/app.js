@@ -66,7 +66,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const originDeck = document.getElementById('origin-deck');
     if (originDeck) {
         originDeck.style.left = `${window.innerWidth * 0.5 - CARD_WIDTH / 2}px`;
-        originDeck.style.top = `${window.innerHeight * 0.45 - CARD_HEIGHT / 2}px`;
+        originDeck.style.top = `${window.innerHeight * 0.65 - CARD_HEIGHT / 2}px`;
         originDeck.dataset.rotateX = 60;
         originDeck.dataset.baseRotation = -25;
         originDeck.dataset.scale = 0.35;
@@ -119,13 +119,36 @@ function updateDeckVisuals() {
 function updateSpotlightPosition() {
     const originDeck = document.getElementById('origin-deck');
     const spotlight = document.getElementById('deck-spotlight');
-    if (originDeck && spotlight) {
-        // Spotlight centers precisely where the deck is. 
-        // We add CARD_WIDTH/2 and CARD_HEIGHT/2 because the deck's left/top are its top-left corner.
+    const beam = document.getElementById('deck-light-beam');
+    
+    if (originDeck) {
         const left = parseFloat(originDeck.style.left) || originDeck.offsetLeft;
         const top = parseFloat(originDeck.style.top) || originDeck.offsetTop;
-        spotlight.style.left = `${left + 160}px`; // 320 / 2
-        spotlight.style.top = `${top + 240}px`;   // 480 / 2
+        const deckCenterX = left + 160; // 320 / 2
+        const deckCenterY = top + 240;  // 480 / 2
+        
+        if (spotlight) {
+            spotlight.style.left = `${deckCenterX}px`;
+            spotlight.style.top = `${deckCenterY}px`;
+        }
+        
+        if (beam) {
+            // Light source at top center
+            const lightSourceX = window.innerWidth / 2;
+            
+            // Generate a dynamic cone mapping from top-center to the deck's bounds
+            const tl = `${lightSourceX - 60}px 0px`;
+            const tr = `${lightSourceX + 60}px 0px`;
+            
+            // The beam spreads to encapsulate the deck
+            const br = `${deckCenterX + 350}px ${deckCenterY + 100}px`;
+            const bl = `${deckCenterX - 350}px ${deckCenterY + 100}px`;
+            
+            beam.style.clipPath = `polygon(${tl}, ${tr}, ${br}, ${bl})`;
+            
+            // Subtle fade gradient matching the deck's Y distance
+            beam.style.background = `linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 0%, transparent ${deckCenterY}px)`;
+        }
     }
 }
 
