@@ -16,7 +16,7 @@ let lampVelocityY = 0;
 let lampCurrentAngle = 0;
 let lampAngularVelocity = 0;
 
-const HORIZON_Y = 200;
+const HORIZON_Y = 120;
 
 function getDepthScale(y) {
     // Horizon (HORIZON_Y) = 0.3 scale
