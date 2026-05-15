@@ -280,15 +280,17 @@ function performWhimsicalFlip(card) {
         options.easing = 'linear';
     }
     
+    // Disable CSS transition temporarily so it doesn't fight WAAPI
+    inner.style.transition = 'none';
+    
+    // Remove the class that has `!important` in CSS, which was blocking WAAPI
+    card.classList.remove('is-flipped');
+    
+    // Force reflow
+    void inner.offsetWidth;
+    
     const flipAnim = inner.animate(keyframes, options);
     flipAnim.onfinish = () => {
-        // Disable CSS transition temporarily for a clean handoff
-        inner.style.transition = 'none';
-        card.classList.remove('is-flipped');
-        
-        // Force reflow
-        void inner.offsetWidth;
-        
         // Restore CSS engine
         inner.style.transition = '';
         flipAnim.cancel(); // Snap back to standard CSS engine
