@@ -60,14 +60,14 @@ body {
     width: 160px;
     height: 100vh;
     pointer-events: none;
-    z-index: 5;
+    z-index: 5000;
     transform-origin: top center;
 }
 
 .lamp-svg {
     position: absolute;
     top: 0;
-    left: -80px; /* shift left so the pivot point (center of 160px) aligns perfectly with the left: 50% rig */
+    left: 0;
 }
 
 .deck-light-beam {
