@@ -374,10 +374,17 @@ function spawnCard(q, container) {
         entryAnim.cancel(); // Snap to the underlying CSS target state
         cardEl.classList.remove('is-hot');
         
-        // Let the user admire the logo for 1000ms
-        setTimeout(() => {
+        // Let the card dynamically recoil/sway from its arrival for 1200ms
+        const recoilAnim = cardEl.animate([
+            { transform: `rotate(0deg) scale(1)`, offset: 0 },
+            { transform: `rotate(-4deg) scale(1.03)`, offset: 0.3 },
+            { transform: `rotate(2deg) scale(0.98)`, offset: 0.7 },
+            { transform: `rotate(0deg) scale(1)`, offset: 1 }
+        ], { duration: 1200, easing: 'ease-in-out' });
+        
+        recoilAnim.onfinish = () => {
             performWhimsicalFlip(cardEl);
-        }, 1000);
+        };
     };
 
     // We enable physics now, but the WAAPI animation visually overrides until it finishes
@@ -398,7 +405,7 @@ function performWhimsicalFlip(card) {
             { transform: 'rotateY(180deg)' },
             { transform: 'rotateY(0deg)' }
         ];
-        options.duration = 1400;
+        options.duration = 400;
         options.easing = 'cubic-bezier(0.4, 0, 0.2, 1)';
     } else if (flipStyle === 'magic') {
         keyframes = [
@@ -406,7 +413,7 @@ function performWhimsicalFlip(card) {
             { transform: 'rotateY(90deg) scale(1.15)' },
             { transform: 'rotateY(0deg) scale(1)' }
         ];
-        options.duration = 500;
+        options.duration = 300;
         options.easing = 'ease-out';
     } else { // wobbly
         keyframes = [
@@ -415,7 +422,7 @@ function performWhimsicalFlip(card) {
             { transform: 'rotateY(10deg)', offset: 0.8 },
             { transform: 'rotateY(0deg)', offset: 1 }
         ];
-        options.duration = 1000;
+        options.duration = 450;
         options.easing = 'linear';
     }
     
