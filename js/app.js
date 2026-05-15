@@ -10,8 +10,18 @@ const EDGE_THRESHOLD = 80;
 let lampTargetX = window.innerWidth / 2;
 let lampCurrentX = window.innerWidth / 2;
 let lampVelocityX = 0;
+let lampTargetY = -20;
+let lampCurrentY = -20;
+let lampVelocityY = 0;
 let lampCurrentAngle = 0;
 let lampAngularVelocity = 0;
+
+function getDepthScale(y) {
+    // Top of screen (0) = 0.5 scale
+    // Bottom of screen (innerHeight) = 1.2 scale
+    const ratio = Math.max(0, Math.min(1, y / window.innerHeight));
+    return 0.5 + (ratio * 0.7);
+}
 
 const CARD_WIDTH = 320;
 const CARD_HEIGHT = 480;
@@ -76,11 +86,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         originDeck.dataset.rotateX = 60;
         originDeck.dataset.baseRotation = -25;
         originDeck.dataset.scale = 0.35;
-        originDeck.style.transform = `perspective(1000px) rotateX(60deg) rotateZ(-25deg) scale(0.35)`;
+        // Initial scale based on its Y position
+        const topY = window.innerHeight * 0.65 - CARD_HEIGHT / 2;
+        const initialDepth = getDepthScale(topY);
+        originDeck.style.transform = `perspective(1000px) rotateX(60deg) rotateZ(-25deg) scale(${0.35 * initialDepth})`;
         makeDraggable(originDeck);
         
         lampTargetX = window.innerWidth * 0.5;
         lampCurrentX = window.innerWidth * 0.5;
+        lampTargetY = topY - 200;
+        lampCurrentY = topY - 200;
     }
     stage.addEventListener('mousedown', (e) => {
         // Prevent background click from firing if we click the modal
@@ -137,6 +152,7 @@ function runLampPhysics() {
         const deckCenterY = deckTop + 240;  // 480 / 2
         
         lampTargetX = deckCenterX;
+        lampTargetY = deckCenterY - 250; // The lamp hangs strictly 250px above the deck in 2.5D space
         
         // 1. Sliding Physics
         const springTension = 0.03;
@@ -146,6 +162,11 @@ function runLampPhysics() {
         lampVelocityX += forceX;
         lampVelocityX *= friction;
         lampCurrentX += lampVelocityX;
+        
+        const forceY = (lampTargetY - lampCurrentY) * springTension;
+        lampVelocityY += forceY;
+        lampVelocityY *= friction;
+        lampCurrentY += lampVelocityY;
         
         // 2. Swinging Physics (Momentum from sliding velocity)
         // If sliding right (positive velocity), it tilts left (negative angle)
@@ -159,17 +180,23 @@ function runLampPhysics() {
         lampAngularVelocity *= pendulumFriction;
         lampCurrentAngle += lampAngularVelocity;
         
+        // 3. Apply Depth Scaling
+        const depthScale = getDepthScale(lampCurrentY);
+        
         // Apply physics to the lamp rig
-        lampRig.style.transform = `translateX(calc(${lampCurrentX}px - 50%)) rotate(${lampCurrentAngle}deg)`;
+        lampRig.style.transform = `translate(calc(${lampCurrentX}px - 50%), ${lampCurrentY}px) rotate(${lampCurrentAngle}deg) scale(${depthScale})`;
         
         if (beam) {
             // The beam's gradient fading matches the distance to the deck surface
-            beam.style.background = `linear-gradient(to bottom, rgba(255, 255, 255, 0.15) 0%, transparent ${deckCenterY - 188 + 150}px)`;
+            beam.style.background = `linear-gradient(to bottom, rgba(255, 255, 255, 0.15) 0%, transparent ${deckCenterY - lampCurrentY - 100}px)`;
         }
         
         if (floorSpotlight) {
             // The 3D floor spotlight must physically sweep across the table as the lamp swings
-            const hitX = lampCurrentX + Math.tan(lampCurrentAngle * Math.PI / 180) * deckCenterY;
+            // It also scales dynamically based on the deck's depth
+            const deckDepthScale = getDepthScale(deckCenterY);
+            const hitX = lampCurrentX + Math.tan(lampCurrentAngle * Math.PI / 180) * (deckCenterY - lampCurrentY);
+            floorSpotlight.style.transform = `translate(-50%, -50%) rotateX(60deg) scale(${deckDepthScale})`;
             floorSpotlight.style.left = `${hitX}px`;
             floorSpotlight.style.top = `${deckCenterY}px`;
         }
@@ -442,7 +469,8 @@ function tossCard(card, targetEvent = null) {
     card.style.left = `${targetX}px`;
     card.style.top = `${targetY}px`;
 
-    card.style.transform = `perspective(1000px) rotateX(60deg) rotateZ(${randomRotation}deg) scale(0.4)`;
+    const depthScale = getDepthScale(targetY);
+    card.style.transform = `perspective(1000px) rotateX(60deg) rotateZ(${randomRotation}deg) scale(${0.4 * depthScale})`;
     card.dataset.rotateX = 60;
     card.dataset.baseRotation = randomRotation;
     card.dataset.scale = 0.4;
@@ -524,8 +552,19 @@ function makeDraggable(card) {
 
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
-        card.style.left = `${initialLeft + dx}px`;
-        card.style.top = `${initialTop + dy}px`;
+        const newX = initialLeft + dx;
+        const newY = initialTop + dy;
+        
+        card.style.left = `${newX}px`;
+        card.style.top = `${newY}px`;
+        
+        // Apply 2.5D Depth Scaling dynamically while dragging
+        const baseScale = parseFloat(card.dataset.scale) || 1;
+        const depthScale = getDepthScale(newY);
+        
+        let rotX = card.dataset.rotateX || 0;
+        let rotZ = card.dataset.baseRotation || 0;
+        card.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateZ(${rotZ}deg) scale(${baseScale * depthScale})`;
 
         // Edge Proximity Detection
         const isNearEdge =

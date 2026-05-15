@@ -73,7 +73,7 @@ body {
 .deck-light-beam {
     position: absolute;
     top: 188px; 
-    left: 0;
+    left: 80px;
     width: 1200px;
     height: 150vh;
     transform: translateX(-50%);
