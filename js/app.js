@@ -62,6 +62,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     const stage = document.getElementById('stage-canvas');
+
+    const originDeck = document.getElementById('origin-deck');
+    if (originDeck) {
+        originDeck.style.left = `${window.innerWidth * 0.7 - CARD_WIDTH / 2}px`;
+        originDeck.style.top = `${window.innerHeight * 0.4 - CARD_HEIGHT / 2}px`;
+        originDeck.dataset.rotateX = 60;
+        originDeck.dataset.baseRotation = -25;
+        originDeck.dataset.scale = 0.35;
+        originDeck.style.transform = `perspective(1000px) rotateX(60deg) rotateZ(-25deg) scale(0.35)`;
+        makeDraggable(originDeck);
+    }
     stage.addEventListener('mousedown', (e) => {
         // Prevent background click from firing if we click the modal
         if (e.target.closest('dialog')) return;
@@ -212,6 +223,9 @@ function spawnCard(q, container) {
     const originDeck = document.getElementById('origin-deck');
     const startX = originDeck.offsetLeft;
     const startY = originDeck.offsetTop;
+    const deckRotX = parseFloat(originDeck.dataset.rotateX || 60);
+    const deckRotZ = parseFloat(originDeck.dataset.baseRotation || -25);
+    const deckScale = parseFloat(originDeck.dataset.scale || 0.35);
     
     const targetX = parseFloat(cardEl.style.left);
     const targetY = parseFloat(cardEl.style.top);
@@ -221,13 +235,13 @@ function spawnCard(q, container) {
     
     if (entryStyle === 'tornado') {
         keyframes = [
-            { transform: `perspective(1000px) rotateX(60deg) rotateZ(-25deg) scale(0.35)`, left: `${startX}px`, top: `${startY}px` },
+            { transform: `perspective(1000px) rotateX(${deckRotX}deg) rotateZ(${deckRotZ}deg) scale(${deckScale})`, left: `${startX}px`, top: `${startY}px` },
             { transform: `perspective(1000px) rotateX(0deg) rotateZ(-720deg) scale(1)`, left: `${targetX}px`, top: `${targetY}px` }
         ];
         options.easing = 'cubic-bezier(0.16, 1, 0.3, 1)';
     } else if (entryStyle === 'feather') {
         keyframes = [
-            { transform: `perspective(1000px) rotateX(60deg) rotateZ(-25deg) scale(0.35)`, left: `${startX}px`, top: `${startY}px`, offset: 0 },
+            { transform: `perspective(1000px) rotateX(${deckRotX}deg) rotateZ(${deckRotZ}deg) scale(${deckScale})`, left: `${startX}px`, top: `${startY}px`, offset: 0 },
             { transform: `perspective(1000px) rotateX(30deg) rotateZ(-10deg) scale(0.6)`, left: `${startX - 100}px`, top: `${startY + 150}px`, offset: 0.4 },
             { transform: `perspective(1000px) rotateX(15deg) rotateZ(5deg) scale(0.8)`, left: `${startX - 50}px`, top: `${startY + 300}px`, offset: 0.7 },
             { transform: `perspective(1000px) rotateX(0deg) rotateZ(0deg) scale(1)`, left: `${targetX}px`, top: `${targetY}px`, offset: 1 }
@@ -236,7 +250,7 @@ function spawnCard(q, container) {
         options.easing = 'ease-in-out';
     } else { // overshoot
         keyframes = [
-            { transform: `perspective(1000px) rotateX(60deg) rotateZ(-25deg) scale(0.35)`, left: `${startX}px`, top: `${startY}px`, offset: 0 },
+            { transform: `perspective(1000px) rotateX(${deckRotX}deg) rotateZ(${deckRotZ}deg) scale(${deckScale})`, left: `${startX}px`, top: `${startY}px`, offset: 0 },
             { transform: `perspective(1000px) rotateX(0deg) rotateZ(0deg) scale(1.05)`, left: `${targetX}px`, top: `${targetY + 40}px`, offset: 0.7 },
             { transform: `perspective(1000px) rotateX(0deg) rotateZ(0deg) scale(1)`, left: `${targetX}px`, top: `${targetY}px`, offset: 1 }
         ];
@@ -362,7 +376,8 @@ function tossCard(card, targetEvent = null) {
     card.style.left = `${targetX}px`;
     card.style.top = `${targetY}px`;
 
-    card.style.transform = `rotate(${randomRotation}deg) scale(0.4)`;
+    card.style.transform = `perspective(1000px) rotateX(60deg) rotateZ(${randomRotation}deg) scale(0.4)`;
+    card.dataset.rotateX = 60;
     card.dataset.baseRotation = randomRotation;
     card.dataset.scale = 0.4;
     card.style.zIndex = currentZIndex++;
@@ -391,7 +406,8 @@ function focusCard(card) {
     card.style.transition = 'left 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)';
     card.style.left = `${centerX}px`;
     card.style.top = `${centerY}px`;
-    card.style.transform = `rotate(0deg) scale(1)`;
+    card.style.transform = `perspective(1000px) rotateX(0deg) rotateZ(0deg) scale(1)`;
+    card.dataset.rotateX = 0;
     card.dataset.baseRotation = 0;
     card.dataset.scale = 1;
     card.style.zIndex = 10000;
@@ -428,9 +444,10 @@ function makeDraggable(card) {
         initialLeft = parseFloat(card.style.left || 0);
         initialTop = parseFloat(card.style.top || 0);
 
+        const rotX = parseFloat(card.dataset.rotateX || 0);
         const baseRot = parseFloat(card.dataset.baseRotation || 0);
         const scale = parseFloat(card.dataset.scale || 0.4);
-        card.style.transform = `rotate(${baseRot}deg) scale(${scale + 0.05})`;
+        card.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateZ(${baseRot}deg) scale(${scale + 0.05})`;
     });
 
     window.addEventListener('mousemove', (e) => {
@@ -506,12 +523,15 @@ function makeDraggable(card) {
             if (!hasMoved) {
                 tossCard(card);
                 focusedCard = null;
+            } else {
+                card.style.transition = 'left 0.4s cubic-bezier(0.16, 1, 0.3, 1), top 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
+                card.style.transform = `perspective(1000px) rotateX(0deg) rotateZ(0deg) scale(1)`;
             }
             return;
         }
 
         // Intercept Drop for Edge Dismiss
-        if (pendingDismissCard === card) {
+        if (card.id !== 'origin-deck' && pendingDismissCard === card) {
             edgeOverlay.classList.remove('is-active');
             showDismissModal(card);
             return;
@@ -519,13 +539,14 @@ function makeDraggable(card) {
 
         card.style.transition = 'left 0.4s cubic-bezier(0.16, 1, 0.3, 1), top 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
 
-        if (!hasMoved) {
+        if (!hasMoved && card.id !== 'origin-deck') {
             focusCard(card);
         } else {
+            const rotX = parseFloat(card.dataset.rotateX || 0);
             const baseRot = parseFloat(card.dataset.baseRotation || 0);
             const scale = parseFloat(card.dataset.scale || 0.4);
-            card.style.transform = `rotate(${baseRot}deg) scale(${scale})`;
-            createPoof(card);
+            card.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateZ(${baseRot}deg) scale(${scale})`;
+            if(card.id !== 'origin-deck') createPoof(card);
         }
     });
 }
