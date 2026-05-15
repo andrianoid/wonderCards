@@ -75,16 +75,16 @@
 
         <!-- Cards will be dynamically injected here as absolute positioned elements -->
         <div id="card-container"></div>
+
+        <!-- The Whisper Log -->
+        <div id="whisper-log" class="whisper-log">Draw to spark.</div>
+
+        <!-- The Control Deck (Anchored to bottom) -->
+        <div class="control-deck ui-panel-surface">
+            <button id="draw-btn" class="btn-magic" disabled>Loading Deck...</button>
+            <button id="clear-btn" class="btn-ghost">Clear Stage</button>
+        </div>
     </main>
-
-    <!-- The Whisper Log -->
-    <div id="whisper-log" class="whisper-log">Draw to spark.</div>
-
-    <!-- The Control Deck (Anchored to bottom) -->
-    <div class="control-deck ui-panel-surface">
-        <button id="draw-btn" class="btn-magic" disabled>Loading Deck...</button>
-        <button id="clear-btn" class="btn-ghost">Clear Stage</button>
-    </div>
 
     <!-- Confirmation Modal -->
     <dialog id="dismiss-modal" class="ui-panel-surface glass-modal">
