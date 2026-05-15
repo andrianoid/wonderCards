@@ -65,13 +65,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const originDeck = document.getElementById('origin-deck');
     if (originDeck) {
-        originDeck.style.left = `${window.innerWidth * 0.7 - CARD_WIDTH / 2}px`;
-        originDeck.style.top = `${window.innerHeight * 0.4 - CARD_HEIGHT / 2}px`;
+        originDeck.style.left = `${window.innerWidth * 0.5 - CARD_WIDTH / 2}px`;
+        originDeck.style.top = `${window.innerHeight * 0.45 - CARD_HEIGHT / 2}px`;
         originDeck.dataset.rotateX = 60;
         originDeck.dataset.baseRotation = -25;
         originDeck.dataset.scale = 0.35;
         originDeck.style.transform = `perspective(1000px) rotateX(60deg) rotateZ(-25deg) scale(0.35)`;
         makeDraggable(originDeck);
+        updateSpotlightPosition();
     }
     stage.addEventListener('mousedown', (e) => {
         // Prevent background click from firing if we click the modal
@@ -113,6 +114,19 @@ function updateDeckVisuals() {
     shadows.push(`-${count + 5}px ${count + 5}px 30px rgba(var(--rgb-ember), 0.3)`);
     
     originDeck.style.boxShadow = shadows.join(', ');
+}
+
+function updateSpotlightPosition() {
+    const originDeck = document.getElementById('origin-deck');
+    const spotlight = document.getElementById('deck-spotlight');
+    if (originDeck && spotlight) {
+        // Spotlight centers precisely where the deck is. 
+        // We add CARD_WIDTH/2 and CARD_HEIGHT/2 because the deck's left/top are its top-left corner.
+        const left = parseFloat(originDeck.style.left) || originDeck.offsetLeft;
+        const top = parseFloat(originDeck.style.top) || originDeck.offsetTop;
+        spotlight.style.left = `${left + 160}px`; // 320 / 2
+        spotlight.style.top = `${top + 240}px`;   // 480 / 2
+    }
 }
 
 function updateWhisper(text) {
@@ -460,6 +474,10 @@ function makeDraggable(card) {
         const dy = e.clientY - startY;
         card.style.left = `${initialLeft + dx}px`;
         card.style.top = `${initialTop + dy}px`;
+        
+        if (card.id === 'origin-deck') {
+            updateSpotlightPosition();
+        }
 
         // Edge Proximity Detection
         const isNearEdge =

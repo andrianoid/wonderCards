@@ -51,8 +51,20 @@ body {
 }
 
 /* ==========================================
-   Origin Deck (3D Spatial Anchor)
+   Origin Deck & Spotlight (3D Spatial Anchor)
    ========================================== */
+.deck-spotlight {
+    position: absolute;
+    width: 900px;
+    height: 900px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.01) 40%, transparent 70%);
+    border-radius: 50%;
+    transform: translate(-50%, -50%) perspective(1000px) rotateX(60deg);
+    pointer-events: none;
+    z-index: 0;
+    mix-blend-mode: screen;
+}
+
 .origin-deck {
     position: absolute;
     width: 320px;
@@ -108,7 +120,7 @@ body {
     left: 50%;
     transform: translateX(-50%);
     text-align: center;
-    z-index: 5;
+    z-index: 100000;
     pointer-events: none;
     transition: opacity 0.5s ease;
 }
