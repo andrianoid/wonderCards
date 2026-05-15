@@ -26,6 +26,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         drawBtn.textContent = "Draw a Question";
         drawBtn.disabled = false;
+        
+        updateDeckVisuals(); // Initialize the 3D stack thickness
 
     } catch (error) {
         console.error("Failed to load wonder cards:", error);
@@ -39,6 +41,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         header.classList.add('fade-out');
 
         const q = deck.pop();
+        updateDeckVisuals(); // Update stack thickness dynamically
         spawnCard(q, container);
         
         // Wait for the full orchestration (entry + pause + flip) before re-enabling
@@ -55,6 +58,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         updateWhisper("draw to spark.");
         const voidRes = document.getElementById('void-resonance');
         if (voidRes) voidRes.classList.remove('is-active');
+        updateDeckVisuals();
     });
 
     const stage = document.getElementById('stage-canvas');
@@ -76,6 +80,29 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 });
+
+function updateDeckVisuals() {
+    const originDeck = document.getElementById('origin-deck');
+    if(!originDeck) return;
+    
+    if (deck.length === 0) {
+        originDeck.style.opacity = 0;
+        originDeck.style.pointerEvents = 'none';
+        return;
+    }
+    
+    let shadows = [];
+    const count = Math.min(deck.length, 40); // cap visual thickness
+    for(let i=1; i<=count; i++) {
+        // Cast shadow down and left relative to the 3/4 rotated perspective
+        shadows.push(`-${i}px ${i}px 0 rgba(40, 40, 45, 0.9)`);
+    }
+    
+    // Add ambient magical glow under the physical stack
+    shadows.push(`-${count + 5}px ${count + 5}px 30px rgba(var(--rgb-ember), 0.3)`);
+    
+    originDeck.style.boxShadow = shadows.join(', ');
+}
 
 function updateWhisper(text) {
     const log = document.getElementById('whisper-log');
@@ -182,8 +209,10 @@ function spawnCard(q, container) {
     const animations = ['tornado', 'feather', 'overshoot'];
     const entryStyle = animations[Math.floor(Math.random() * animations.length)];
     
-    const startX = window.innerWidth / 2 - CARD_WIDTH / 2;
-    const startY = window.innerHeight + 200;
+    const originDeck = document.getElementById('origin-deck');
+    const startX = originDeck.offsetLeft;
+    const startY = originDeck.offsetTop;
+    
     const targetX = parseFloat(cardEl.style.left);
     const targetY = parseFloat(cardEl.style.top);
     
@@ -192,24 +221,24 @@ function spawnCard(q, container) {
     
     if (entryStyle === 'tornado') {
         keyframes = [
-            { transform: `rotate(-720deg) scale(0.2)`, left: `${startX}px`, top: `${startY}px` },
-            { transform: `rotate(0deg) scale(1)`, left: `${targetX}px`, top: `${targetY}px` }
+            { transform: `perspective(1000px) rotateX(60deg) rotateZ(-25deg) scale(0.35)`, left: `${startX}px`, top: `${startY}px` },
+            { transform: `perspective(1000px) rotateX(0deg) rotateZ(-720deg) scale(1)`, left: `${targetX}px`, top: `${targetY}px` }
         ];
         options.easing = 'cubic-bezier(0.16, 1, 0.3, 1)';
     } else if (entryStyle === 'feather') {
         keyframes = [
-            { transform: `rotate(15deg) scale(0.5)`, left: `${startX}px`, top: `${startY}px`, offset: 0 },
-            { transform: `rotate(-10deg) scale(0.7)`, left: `${startX - 150}px`, top: `${startY - 200}px`, offset: 0.4 },
-            { transform: `rotate(5deg) scale(0.9)`, left: `${startX + 100}px`, top: `${startY - 400}px`, offset: 0.7 },
-            { transform: `rotate(0deg) scale(1)`, left: `${targetX}px`, top: `${targetY}px`, offset: 1 }
+            { transform: `perspective(1000px) rotateX(60deg) rotateZ(-25deg) scale(0.35)`, left: `${startX}px`, top: `${startY}px`, offset: 0 },
+            { transform: `perspective(1000px) rotateX(30deg) rotateZ(-10deg) scale(0.6)`, left: `${startX - 100}px`, top: `${startY + 150}px`, offset: 0.4 },
+            { transform: `perspective(1000px) rotateX(15deg) rotateZ(5deg) scale(0.8)`, left: `${startX - 50}px`, top: `${startY + 300}px`, offset: 0.7 },
+            { transform: `perspective(1000px) rotateX(0deg) rotateZ(0deg) scale(1)`, left: `${targetX}px`, top: `${targetY}px`, offset: 1 }
         ];
         options.duration = 1200;
         options.easing = 'ease-in-out';
     } else { // overshoot
         keyframes = [
-            { transform: `rotate(0deg) scale(0.2)`, left: `${startX}px`, top: `${startY}px`, offset: 0 },
-            { transform: `rotate(0deg) scale(1.05)`, left: `${targetX}px`, top: `${targetY - 60}px`, offset: 0.7 },
-            { transform: `rotate(0deg) scale(1)`, left: `${targetX}px`, top: `${targetY}px`, offset: 1 }
+            { transform: `perspective(1000px) rotateX(60deg) rotateZ(-25deg) scale(0.35)`, left: `${startX}px`, top: `${startY}px`, offset: 0 },
+            { transform: `perspective(1000px) rotateX(0deg) rotateZ(0deg) scale(1.05)`, left: `${targetX}px`, top: `${targetY + 40}px`, offset: 0.7 },
+            { transform: `perspective(1000px) rotateX(0deg) rotateZ(0deg) scale(1)`, left: `${targetX}px`, top: `${targetY}px`, offset: 1 }
         ];
         options.duration = 700;
         options.easing = 'cubic-bezier(0.34, 1.56, 0.64, 1)'; 

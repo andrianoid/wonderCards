@@ -51,7 +51,43 @@ body {
 }
 
 /* ==========================================
-   The Stage / Void
+   Origin Deck (3D Spatial Anchor)
+   ========================================== */
+.origin-deck {
+    position: absolute;
+    top: 15%;
+    right: 15%;
+    width: 320px;
+    height: 480px;
+    transform: perspective(1000px) rotateX(60deg) rotateZ(-25deg) scale(0.35);
+    transform-style: preserve-3d;
+    z-index: 1;
+    pointer-events: none; /* purely visual, clicking happens via draw button */
+    border-radius: var(--radius-gentle);
+    background: rgba(var(--rgb-stardust), 0.9);
+    transition: box-shadow 0.3s ease;
+}
+
+.deck-top-face {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    border-radius: var(--radius-gentle);
+    background: rgba(var(--rgb-moonstone), 0.1);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(var(--rgb-moonstone), 0.3);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.deck-top-face img {
+    width: 320px;
+    height: 320px;
+    opacity: 0.8;
+}
+
+/* ==========================================
+   Whisper Mechanics (The Void)
    ========================================== */
 .stage-canvas {
     position: relative;
