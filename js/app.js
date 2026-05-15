@@ -87,11 +87,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         originDeck.style.top = `${window.innerHeight * 0.65 - CARD_HEIGHT / 2}px`;
         originDeck.dataset.rotateX = 60;
         originDeck.dataset.baseRotation = -25;
-        originDeck.dataset.scale = 0.35;
+        originDeck.dataset.scale = 0.55;
         // Initial scale based on its Y position
         const topY = window.innerHeight * 0.65 - CARD_HEIGHT / 2;
         const initialDepth = getDepthScale(topY);
-        originDeck.style.transform = `perspective(1000px) rotateX(60deg) rotateZ(-25deg) scale(${0.35 * initialDepth})`;
+        originDeck.style.transform = `perspective(1000px) rotateX(60deg) rotateZ(-25deg) scale(${0.55 * initialDepth})`;
         makeDraggable(originDeck);
         
         lampTargetX = window.innerWidth * 0.5;
@@ -474,10 +474,10 @@ function tossCard(card, targetEvent = null) {
     card.style.top = `${targetY}px`;
 
     const depthScale = getDepthScale(targetY);
-    card.style.transform = `perspective(1000px) rotateX(60deg) rotateZ(${randomRotation}deg) scale(${0.35 * depthScale})`;
+    card.style.transform = `perspective(1000px) rotateX(60deg) rotateZ(${randomRotation}deg) scale(${0.55 * depthScale})`;
     card.dataset.rotateX = 60;
     card.dataset.baseRotation = randomRotation;
-    card.dataset.scale = 0.35;
+    card.dataset.scale = 0.55;
     card.style.zIndex = currentZIndex++;
 
     // Check if stage is empty of focused cards
