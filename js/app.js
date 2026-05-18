@@ -16,7 +16,7 @@ let lampVelocityY = 0;
 let lampCurrentAngle = 0;
 let lampAngularVelocity = 0;
 
-const HORIZON_Y = 120;
+const HORIZON_Y = -150;
 
 function getDepthScale(y) {
     // Horizon (HORIZON_Y) = 0.3 scale
@@ -36,17 +36,30 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Fetch the beautiful questions
     try {
-        const response = await fetch('beautifulquestions.json');
-        const questions = await response.json();
-
-        // Shuffle and store in memory
-        deck = questions.sort(() => 0.5 - Math.random());
-
-        drawBtn.textContent = "Draw a Question";
-        drawBtn.disabled = false;
-        
-        updateDeckVisuals(); // Initialize the 3D stack thickness
-
+        const savedState = localStorage.getItem('wonderState');
+        if (savedState) {
+            const state = JSON.parse(savedState);
+            deck = state.deck || [];
+            currentZIndex = state.currentZIndex || 10;
+            
+            state.cards.forEach(cData => restoreCard(cData, container));
+            
+            drawBtn.textContent = "Draw a Question";
+            drawBtn.disabled = deck.length === 0;
+            updateDeckVisuals();
+            
+            if (state.cards.length > 0) {
+                header.classList.add('fade-out');
+            }
+        } else {
+            const response = await fetch('beautifulquestions.json');
+            const questions = await response.json();
+            deck = questions.sort(() => 0.5 - Math.random());
+            drawBtn.textContent = "Draw a Question";
+            drawBtn.disabled = false;
+            updateDeckVisuals();
+            saveState();
+        }
     } catch (error) {
         console.error("Failed to load wonder cards:", error);
         drawBtn.textContent = "Deck Error";
@@ -65,10 +78,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Wait for the full orchestration (entry + pause + flip) before re-enabling
         setTimeout(() => {
             if(deck.length > 0) drawBtn.disabled = false;
+            saveState();
         }, 2200);
     });
 
-    clearBtn.addEventListener('click', () => {
+    clearBtn.addEventListener('click', async () => {
         container.innerHTML = '';
         header.classList.remove('fade-out');
         focusedCard = null;
@@ -76,7 +90,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         updateWhisper("draw to spark.");
         const voidRes = document.getElementById('void-resonance');
         if (voidRes) voidRes.classList.remove('is-active');
-        updateDeckVisuals();
+        
+        try {
+            const response = await fetch('beautifulquestions.json');
+            const questions = await response.json();
+            deck = questions.sort(() => 0.5 - Math.random());
+            drawBtn.disabled = false;
+            drawBtn.textContent = "Draw a Question";
+            updateDeckVisuals();
+            saveState();
+        } catch (e) {
+            console.error("Failed to reset deck:", e);
+        }
     });
 
     const stage = document.getElementById('stage-canvas');
@@ -98,14 +123,38 @@ document.addEventListener('DOMContentLoaded', async () => {
         lampCurrentX = window.innerWidth * 0.5;
         lampTargetY = topY - 200;
         lampCurrentY = topY - 200;
+
+        const savedState = localStorage.getItem('wonderState');
+        if (savedState) {
+            const state = JSON.parse(savedState);
+            if (state.deckPosition) {
+                originDeck.style.left = state.deckPosition.left;
+                originDeck.style.top = state.deckPosition.top;
+                originDeck.dataset.rotateX = state.deckPosition.rotateX;
+                originDeck.dataset.baseRotation = state.deckPosition.baseRotation;
+                originDeck.dataset.scale = state.deckPosition.scale;
+                const dScale = getDepthScale(parseFloat(state.deckPosition.top));
+                originDeck.style.transform = `perspective(1000px) rotateX(${state.deckPosition.rotateX}deg) rotateZ(${state.deckPosition.baseRotation}deg) scale(${state.deckPosition.scale * dScale})`;
+            }
+            if (state.lamp) {
+                lampCurrentX = state.lamp.x;
+                lampCurrentY = state.lamp.y;
+                lampVelocityX = state.lamp.vx;
+                lampVelocityY = state.lamp.vy;
+                lampCurrentAngle = state.lamp.angle;
+                lampAngularVelocity = state.lamp.vAngle;
+            }
+        }
     }
     stage.addEventListener('mousedown', (e) => {
         // Prevent background click from firing if we click the modal
         if (e.target.closest('dialog')) return;
+        if (e.target.closest('.whisper-notepad')) return;
 
         if (e.target === stage && focusedCard) {
             tossCard(focusedCard, e);
             focusedCard = null;
+            saveState();
         }
     });
 
@@ -234,6 +283,7 @@ function spawnCard(q, container) {
     }
 
     const displayTags = q.tags.slice(0, 3);
+    const tagsHTML = displayTags.map(t => `<span class="system-tag">${t}</span>`).join('');
 
     const cardEl = document.createElement('article');
     cardEl.className = `wonder-card theme-${theme}`;
@@ -250,6 +300,8 @@ function spawnCard(q, container) {
     cardEl.innerHTML = `
         <div class="card-inner">
             <div class="card-front ui-panel-surface">
+                <div class="bleed-layer"></div>
+                <div class="noise-overlay"></div>
                 <svg class="deco-border" viewBox="0 0 320 480" xmlns="http://www.w3.org/2000/svg">
                     <!-- Delicate outer frame -->
                     <rect x="12" y="12" width="296" height="456" fill="none" stroke="currentColor" stroke-width="0.5" opacity="0.3"/>
@@ -293,12 +345,17 @@ function spawnCard(q, container) {
                 <div class="card-content">
                     <p class="beautiful-question">${q.question}</p>
                 </div>
+                <div class="card-indexing">
+                    ${tagsHTML}
+                </div>
             </div>
             <div class="card-back ui-panel-surface">
                 <div class="card-back-logo">
                     <img src="assets/logo-mark.png" alt="Wonder Cards Icon">
                 </div>
-
+            </div>
+            <div class="whisper-notepad-container">
+                <textarea class="whisper-notepad" placeholder="whisper a response..." spellcheck="false"></textarea>
             </div>
         </div>
     `;
@@ -390,6 +447,7 @@ function spawnCard(q, container) {
     // We enable physics now, but the WAAPI animation visually overrides until it finishes
     makeDraggable(cardEl);
     attachPhysics(cardEl);
+    attachNoteListeners(cardEl);
 }
 
 function performWhimsicalFlip(card) {
@@ -440,6 +498,7 @@ function performWhimsicalFlip(card) {
         // Restore CSS engine
         inner.style.transition = '';
         flipAnim.cancel(); // Snap back to standard CSS engine
+        saveState();
     };
 }
 
@@ -472,6 +531,12 @@ function tossCard(card, targetEvent = null) {
         targetX = centerX + randomOffsetX;
         targetY = centerY + randomOffsetY;
         targetY = Math.max(HORIZON_Y, targetY);
+    }
+
+    const LOGO_EXCLUSION_MIN_Y = -30;
+    const isCenterTarget = Math.abs(targetX + CARD_WIDTH / 2 - window.innerWidth / 2) < 250;
+    if (isCenterTarget && targetY < LOGO_EXCLUSION_MIN_Y) {
+        targetY = LOGO_EXCLUSION_MIN_Y + (Math.random() * 20);
     }
 
     const randomRotation = (Math.random() - 0.5) * 40;
@@ -564,8 +629,27 @@ function makeDraggable(card) {
 
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
-        const newX = initialLeft + dx;
-        const newY = Math.max(HORIZON_Y, initialTop + dy); // Constrain depth to horizon
+        let newX = initialLeft + dx;
+        let newY = Math.max(HORIZON_Y, initialTop + dy); // Constrain depth to horizon
+
+        const LOGO_EXCLUSION_MIN_Y = -30;
+        const screenCenterX = window.innerWidth / 2;
+        const isCenter = Math.abs(newX + CARD_WIDTH / 2 - screenCenterX) < 250;
+
+        if (isCenter && newY < LOGO_EXCLUSION_MIN_Y) {
+            const wasBelow = (initialTop >= LOGO_EXCLUSION_MIN_Y);
+            if (wasBelow) {
+                newY = LOGO_EXCLUSION_MIN_Y;
+            } else {
+                if (initialLeft + CARD_WIDTH / 2 <= screenCenterX - 250) {
+                    newX = screenCenterX - 250 - CARD_WIDTH / 2;
+                } else if (initialLeft + CARD_WIDTH / 2 >= screenCenterX + 250) {
+                    newX = screenCenterX + 250 - CARD_WIDTH / 2;
+                } else {
+                    newY = LOGO_EXCLUSION_MIN_Y;
+                }
+            }
+        }
         
         card.style.left = `${newX}px`;
         card.style.top = `${newY}px`;
@@ -667,6 +751,7 @@ function makeDraggable(card) {
             card.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateZ(${baseRot}deg) scale(${scale * currentDepthScale})`;
             if(card.id !== 'origin-deck') createPoof(card);
         }
+        if (card.id !== 'origin-deck') saveState();
     });
 }
 
@@ -697,6 +782,7 @@ function showDismissModal(card) {
         setTimeout(() => {
             if (focusedCard === card) focusedCard = null;
             card.remove();
+            saveState();
         }, 400);
         pendingDismissCard = null;
     });
@@ -718,6 +804,7 @@ function attachPhysics(card) {
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
             card.classList.toggle('is-flipped');
+            saveState();
         });
     });
 
@@ -788,4 +875,158 @@ function createPoof(card) {
 
         setTimeout(() => particle.remove(), 600);
     }
+}
+
+function attachNoteListeners(card) {
+    const input = card.querySelector('.whisper-notepad');
+    if (!input) return;
+
+    input.addEventListener('input', () => {
+        input.style.height = 'auto';
+        input.style.height = input.scrollHeight + 'px';
+        saveState();
+    });
+
+    // Set initial height if there's content
+    setTimeout(() => {
+        if(input.value) {
+            input.style.height = 'auto';
+            input.style.height = input.scrollHeight + 'px';
+        }
+    }, 0);
+
+    input.addEventListener('blur', () => {
+        saveState();
+    });
+    
+    // Prevent dragging when interacting with text
+    input.addEventListener('mousedown', (e) => {
+        e.stopPropagation();
+    });
+}
+
+function saveState() {
+    const container = document.getElementById('card-container');
+    const cardEls = container.querySelectorAll('.wonder-card');
+    const cardsState = [];
+
+    cardEls.forEach(card => {
+        const whisperInput = card.querySelector('.whisper-notepad');
+        cardsState.push({
+            qData: card.qData,
+            theme: card.dataset.theme,
+            left: card.style.left,
+            top: card.style.top,
+            rotateX: card.dataset.rotateX,
+            baseRotation: card.dataset.baseRotation,
+            scale: card.dataset.scale,
+            zIndex: card.style.zIndex,
+            isFlipped: card.classList.contains('is-flipped'),
+            isTossed: card.classList.contains('tossed'),
+            isFocused: card.classList.contains('focused'),
+            note: whisperInput ? whisperInput.value : ''
+        });
+    });
+
+    const originDeck = document.getElementById('origin-deck');
+    let deckState = null;
+    if (originDeck) {
+        deckState = {
+            left: originDeck.style.left,
+            top: originDeck.style.top,
+            rotateX: originDeck.dataset.rotateX,
+            baseRotation: originDeck.dataset.baseRotation,
+            scale: originDeck.dataset.scale
+        };
+    }
+
+    const state = {
+        deck: deck,
+        cards: cardsState,
+        currentZIndex: currentZIndex,
+        deckPosition: deckState,
+        lamp: {
+            x: lampCurrentX,
+            y: lampCurrentY,
+            vx: lampVelocityX,
+            vy: lampVelocityY,
+            angle: lampCurrentAngle,
+            vAngle: lampAngularVelocity
+        }
+    };
+
+    localStorage.setItem('wonderState', JSON.stringify(state));
+}
+
+function restoreCard(cData, container) {
+    const displayTags = cData.qData.tags.slice(0, 3);
+    const tagsHTML = displayTags.map(t => `<span class="system-tag">${t}</span>`).join('');
+
+    const cardEl = document.createElement('article');
+    cardEl.className = `wonder-card theme-${cData.theme}`;
+    cardEl.setAttribute('data-theme', cData.theme);
+    cardEl.qData = cData.qData;
+
+    if (cData.isFlipped) cardEl.classList.add('is-flipped');
+    if (cData.isTossed) cardEl.classList.add('tossed');
+    if (cData.isFocused) {
+        cardEl.classList.add('focused');
+        focusedCard = cardEl;
+        const voidRes = document.getElementById('void-resonance');
+        if (voidRes) voidRes.classList.add('is-active');
+    }
+
+    cardEl.style.left = cData.left;
+    cardEl.style.top = cData.top;
+    cardEl.dataset.rotateX = cData.rotateX || 0;
+    cardEl.dataset.baseRotation = cData.baseRotation || 0;
+    cardEl.dataset.scale = cData.scale || 1;
+    cardEl.style.zIndex = cData.zIndex || 10;
+    
+    // Apply depth scaling based on loaded position
+    const currentTop = parseFloat(cData.top || 0);
+    const depthScale = getDepthScale(currentTop);
+    cardEl.style.transform = `perspective(1000px) rotateX(${cData.rotateX}deg) rotateZ(${cData.baseRotation}deg) scale(${cData.scale * depthScale})`;
+
+    cardEl.innerHTML = `
+        <div class="card-inner">
+            <div class="card-front ui-panel-surface">
+                <div class="bleed-layer"></div>
+                <div class="noise-overlay"></div>
+                <svg class="deco-border" viewBox="0 0 320 480" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="12" y="12" width="296" height="456" fill="none" stroke="currentColor" stroke-width="0.5" opacity="0.3"/>
+                    <path d="M 40,20 L 280,20 M 40,460 L 280,460 M 20,40 L 20,440 M 300,40 L 300,440" fill="none" stroke="currentColor" stroke-width="1" opacity="0.8"/>
+                    <path d="M 20,40 L 30,40 L 30,30 L 40,30 L 40,20 M 300,40 L 290,40 L 290,30 L 280,30 L 280,20 M 20,440 L 30,440 L 30,450 L 40,450 L 40,460 M 300,440 L 290,440 L 290,450 L 280,450 L 280,460" fill="none" stroke="currentColor" stroke-width="1" opacity="0.8"/>
+                    <path d="M 50,30 L 50,50 L 30,50 M 270,30 L 270,50 L 290,50 M 50,450 L 50,430 L 30,430 M 270,450 L 270,430 L 290,430" fill="none" stroke="currentColor" stroke-width="0.5" opacity="0.6"/>
+                    <circle cx="40" cy="40" r="1.5" fill="currentColor" opacity="0.8"/>
+                    <circle cx="280" cy="40" r="1.5" fill="currentColor" opacity="0.8"/>
+                    <circle cx="40" cy="440" r="1.5" fill="currentColor" opacity="0.8"/>
+                    <circle cx="280" cy="440" r="1.5" fill="currentColor" opacity="0.8"/>
+                    <circle cx="160" cy="12" r="2" fill="currentColor" opacity="0.5"/>
+                    <circle cx="160" cy="468" r="2" fill="currentColor" opacity="0.5"/>
+                    <circle cx="12" cy="240" r="2" fill="currentColor" opacity="0.5"/>
+                    <circle cx="308" cy="240" r="2" fill="currentColor" opacity="0.5"/>
+                </svg>
+                <div class="card-content">
+                    <p class="beautiful-question">${cData.qData.question}</p>
+                </div>
+                <div class="card-indexing">
+                    ${tagsHTML}
+                </div>
+            </div>
+            <div class="card-back ui-panel-surface">
+                <div class="card-back-logo">
+                    <img src="assets/logo-mark.png" alt="Wonder Cards Icon">
+                </div>
+            </div>
+            <div class="whisper-notepad-container">
+                <textarea class="whisper-notepad" placeholder="whisper a response..." spellcheck="false">${cData.note || ''}</textarea>
+            </div>
+        </div>
+    `;
+
+    container.appendChild(cardEl);
+    makeDraggable(cardEl);
+    attachPhysics(cardEl);
+    attachNoteListeners(cardEl);
 }
