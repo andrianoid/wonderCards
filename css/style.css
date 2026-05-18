@@ -735,17 +735,16 @@ body {
 .modal-actions {
     display: flex;
     justify-content: center;
+    flex-wrap: wrap;
     gap: var(--space-md);
 }
 
-.modal-actions .btn-magic {
-    padding: 8px 24px;
-    font-size: 0.9rem;
-}
-
+.modal-actions .btn-magic,
 .modal-actions .btn-ghost {
-    padding: 8px 24px;
-    font-size: 0.9rem;
+    padding: 10px 20px;
+    font-size: 0.85rem;
+    flex: 1 1 auto;
+    white-space: nowrap;
 }
 
 /* ==========================================

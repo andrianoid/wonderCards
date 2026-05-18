@@ -104,6 +104,32 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
+    const exportBtn = document.getElementById('export-btn');
+    const exportModal = document.getElementById('export-modal');
+    const exportCsvBtn = document.getElementById('export-csv-btn');
+    const exportMdBtn = document.getElementById('export-md-btn');
+    const exportCancelBtn = document.getElementById('export-cancel-btn');
+
+    if (exportBtn && exportModal) {
+        exportBtn.addEventListener('click', () => {
+            exportModal.showModal();
+        });
+
+        exportCancelBtn.addEventListener('click', () => {
+            exportModal.close();
+        });
+
+        exportCsvBtn.addEventListener('click', () => {
+            exportModal.close();
+            generateExport('csv');
+        });
+
+        exportMdBtn.addEventListener('click', () => {
+            exportModal.close();
+            generateExport('md');
+        });
+    }
+
     const stage = document.getElementById('stage-canvas');
 
     const originDeck = document.getElementById('origin-deck');
@@ -1029,4 +1055,65 @@ function restoreCard(cData, container) {
     makeDraggable(cardEl);
     attachPhysics(cardEl);
     attachNoteListeners(cardEl);
+}
+
+function generateExport(format) {
+    const savedState = localStorage.getItem('wonderState');
+    if (!savedState) {
+        alert("No saved state found.");
+        return;
+    }
+    
+    const state = JSON.parse(savedState);
+    const whisperedCards = state.cards.filter(c => c.note && c.note.trim() !== '');
+    
+    if (whisperedCards.length === 0) {
+        alert("You haven't whispered any thoughts yet.");
+        return;
+    }
+    
+    let content = '';
+    let mimeType = '';
+    let filename = '';
+    
+    const dateStr = new Date().toISOString().split('T')[0];
+
+    if (format === 'csv') {
+        mimeType = 'text/csv;charset=utf-8;';
+        filename = `wonder_whispers_${dateStr}.csv`;
+        // CSV Header
+        content += 'Theme,Question,Tags,Whisper\n';
+        
+        whisperedCards.forEach(c => {
+            const theme = `"${c.theme}"`;
+            const question = `"${c.qData.question.replace(/"/g, '""')}"`;
+            const tags = `"${c.qData.tags.join(', ')}"`;
+            const whisper = `"${c.note.replace(/"/g, '""')}"`;
+            content += `${theme},${question},${tags},${whisper}\n`;
+        });
+    } else if (format === 'md') {
+        mimeType = 'text/markdown;charset=utf-8;';
+        filename = `wonder_whispers_${dateStr}.md`;
+        
+        content += `# Wonder Cards: Whispers\n*Exported on ${dateStr}*\n\n---\n\n`;
+        
+        whisperedCards.forEach(c => {
+            content += `## ${c.qData.question}\n\n`;
+            content += `**Tags:** ${c.qData.tags.map(t => `#${t.replace(/\s+/g, '-')}`).join(' ')}  \n`;
+            content += `**Theme:** ${c.theme}\n\n`;
+            content += `> ${c.note.replace(/\n/g, '\n> ')}\n\n---\n\n`;
+        });
+    }
+    
+    const blob = new Blob([content], { type: mimeType });
+    const link = document.createElement("a");
+    if (link.download !== undefined) {
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+        link.setAttribute("download", filename);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
 }

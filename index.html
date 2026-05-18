@@ -82,6 +82,7 @@
         <!-- The Control Deck (Anchored to bottom) -->
         <div class="control-deck ui-panel-surface">
             <button id="draw-btn" class="btn-magic" disabled>Loading Deck...</button>
+            <button id="export-btn" class="btn-ghost">Export Whispers</button>
             <button id="clear-btn" class="btn-ghost">Clear Stage</button>
         </div>
     </main>
@@ -93,6 +94,17 @@
         <div class="modal-actions">
             <button id="modal-yes" class="btn-magic">Yes</button>
             <button id="modal-no" class="btn-ghost">No</button>
+        </div>
+    </dialog>
+
+    <!-- Export Modal -->
+    <dialog id="export-modal" class="ui-panel-surface glass-modal">
+        <h3 class="modal-title">Export Whispers</h3>
+        <p>Choose your preferred format to export your written thoughts.</p>
+        <div class="modal-actions">
+            <button id="export-csv-btn" class="btn-magic">CSV (Spreadsheet)</button>
+            <button id="export-md-btn" class="btn-ghost">Markdown (Vault)</button>
+            <button id="export-cancel-btn" class="btn-ghost">Cancel</button>
         </div>
     </dialog>
 
